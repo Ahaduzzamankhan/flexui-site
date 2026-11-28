@@ -1,0 +1,163 @@
+---
+title: Configuration reference
+description: "Every field in flexui.config.json, its type, default, and validation rules."
+order: 2
+---
+
+FlexUI loads one JSON object. Unknown fields are rejected, so the file is also a check on spelling.
+
+## Top-level fields
+
+| Field | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `content` | `string[]` | a project-wide glob | Globs or directories; empty falls back to the default |
+| `output` | `string` | `dist/flexui.css` | Relative to the project root |
+| `input` | `string` | none | Entry CSS with `@flexui` directives |
+| `minify` | `boolean` | `false` | Compact output |
+| `safelist` | `string[]` | `[]` | Classes always emitted |
+| `base` | `boolean` | `true` | Preflight reset |
+| `darkMode` | `"class" \| "media" \| "both"` | `"class"` | Dark token strategy |
+| `reducedMotion` | `"safe" \| "off"` | `"safe"` | Reduced-motion override |
+| `theme` | object | none | Token overrides |
+| `variants` | object | none | Custom variants |
+| `animations` | object | none | Custom animations |
+| `fonts` | array | none | `@font-face` declarations |
+| `components` | object | none | User components |
+
+`content` is applied as given; an empty array falls back to the default glob. The default glob covers
+the file types the scanner understands and excludes the build directories listed in the
+[CLI reference](/docs/api/cli#skip-rules).
+
+## `theme`
+
+Every scale is optional and merges over the defaults.
+
+| Key | Value type | Example |
+| --- | --- | --- |
+| `colors` | `Record<string, string>` | `{ "brand": "#2563eb" }` |
+| `spacing` | `Record<string, string>` | `{ "18": "4.5rem" }` |
+| `fontSize` | `Record<string, string \| { fontSize, lineHeight, letterSpacing }>` | `{ "hero": { "fontSize": "3.25rem" } }` |
+| `fontFamily` | `Record<string, string>` | `{ "display": "Satoshi, sans-serif" }` |
+| `fontWeight` | `Record<string, string>` | `{ "book": "450" }` |
+| `lineHeight` | `Record<string, string>` | `{ "airy": "1.8" }` |
+| `letterSpacing` | `Record<string, string>` | `{ "display": "-0.04em" }` |
+| `radius` | `Record<string, string>` | `{ "card": "0.875rem" }` |
+| `shadow` | `Record<string, string>` | `{ "panel": "0 12px 32px rgb(15 23 42 / 0.08)" }` |
+| `opacity` | `Record<string, string>` | `{ "15": "0.15" }` |
+| `zIndex` | `Record<string, string>` | `{ "header": "60" }` |
+| `breakpoints` | `Record<string, string>` | `{ "3xl": "1920px" }` |
+| `easing` | `Record<string, string>` | `{ "linear-out": "cubic-bezier(0.2, 0, 0, 1)" }` |
+| `duration` | `Record<string, string>` | `{ "225": "225ms" }` |
+| `aspectRatio` | `Record<string, string>` | `{ "cinema": "2.39 / 1" }` |
+| `maxWidth` | `Record<string, string>` | `{ "content": "72ch" }` |
+| `containerSizes` | `Record<string, string>` | `{ "wide": "90rem" }` |
+| `semanticLight` | `Record<string, string>` | `{ "accent": "#2563eb" }` |
+| `semanticDark` | `Record<string, string>` | `{ "accent": "#8ab4ff" }` |
+
+Semantic roles become `--flexui-<role>` custom properties and utilities such as `bg-<role>` and
+`text-<role>`. Palette colours are inlined into utilities.
+
+## `variants`
+
+```json
+{
+  "variants": {
+    "any-hover": "@media (any-hover: hover)",
+    "prose": ".prose &",
+    "rtl": "[dir='rtl'] &"
+  }
+}
+```
+
+A value starting with `@` wraps the rule in that at-rule. Any other value is a selector template in
+which `&` marks the element. Names share the existing variant ordering ranks.
+
+## `animations`
+
+```json
+{
+  "animations": {
+    "slide-fade": {
+      "from": { "opacity": "0", "transform": "translateY(8px)" },
+      "to": { "opacity": "1", "transform": "translateY(0)" },
+      "duration": "250ms",
+      "easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "iterations": "1",
+      "fillMode": "both",
+      "direction": "normal",
+      "delay": "0ms"
+    }
+  }
+}
+```
+
+Use `from` and `to`, or `frames` keyed by percentage. Omitting both produces no keyframes, and the
+animation is skipped. Defaults: 300 ms, `cubic-bezier(0.22, 1, 0.36, 1)`, one iteration, `both`,
+`normal`, `0ms`.
+
+## `fonts`
+
+```json
+{
+  "fonts": [
+    {
+      "family": "Satoshi",
+      "src": "url(/fonts/satoshi-regular.woff2) format('woff2')",
+      "weight": "400",
+      "style": "normal",
+      "display": "swap"
+    }
+  ]
+}
+```
+
+Rules are emitted into `flexui.base`. Only the fields you provide are written.
+
+## `components`
+
+```json
+{
+  "components": {
+    "alert": {
+      "extends": "card",
+      "base": { "display": "flex", "gap": "0.75rem" },
+      "variants": { "success": { "color": "var(--flexui-success)" } },
+      "parts": { "title": { "font-weight": "600" } },
+      "states": { ":hover": { "border-color": "var(--flexui-accent)" } }
+    }
+  }
+}
+```
+
+Validation rules and generated class names are in
+[Custom components](/docs/core/custom-components).
+
+## Validation
+
+| Rule | Failure |
+| --- | --- |
+| Unknown top-level or nested field | JSON decode error naming the field |
+| `darkMode` outside `class`, `media`, `both` | Error naming the accepted values |
+| `reducedMotion` outside `safe`, `off` | Error naming the accepted values |
+| Invalid component definition | Error naming the config file and the rule |
+| Malformed JSON | Decode error with the byte offset |
+| UTF-8 BOM | Accepted and stripped |
+
+## Precedence
+
+1. Command-line flags that were passed.
+2. Config file values.
+3. Built-in defaults.
+
+`--content` replaces the config list; `--safelist` appends to it. `--output` and `--input` replace the
+config values. `--minify` sets the value explicitly even when the config says `false`.
+
+## Programmatic use
+
+The Node API accepts the same options as an object; it translates them into the flags above:
+
+```ts
+await build({ root: "./app", content: ["src/**/*.tsx"], minify: true, noCache: true });
+```
+
+See [Compiler API](/docs/api/compiler-api).

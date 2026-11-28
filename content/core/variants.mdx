@@ -1,0 +1,160 @@
+---
+title: Variants
+description: "Responsive, state, structural, group, accessibility, theme, data, ARIA, supports, container and arbitrary variants."
+order: 2
+---
+
+A variant is a prefix on a utility. Variants compose left to right and wrap the resolved rule in a
+selector and, when needed, an at-rule.
+
+```html
+<button class="md:dark:hover:bg-slate-800">Save</button>
+```
+
+```css
+@media (min-width: 768px) {
+  .dark .md\:dark\:hover\:bg-slate-800:hover {
+    background-color: #1e293b;
+  }
+}
+```
+
+## Responsive
+
+`sm:` `md:` `lg:` `xl:` `2xl:` become `@media (min-width: …)` using the theme breakpoints: 640, 768,
+1024, 1280 and 1536 pixels.
+
+Range variants are supported as well: `max-md:` caps at the next breakpoint, and arbitrary ranges use
+`min-[…]` / `max-[…]`.
+
+## Interaction and state
+
+`hover:`, `focus:`, `focus-visible:`, `focus-within:`, `active:`, `visited:`, `target:`, `disabled:`,
+`enabled:`, `checked:`, `required:`, `optional:`, `invalid:`, `valid:`, `user-invalid:`,
+`placeholder-shown:`, `indeterminate:`, `read-only:`, `read-write:`, `autofill:`, `default:`,
+`open:`, `fullscreen:`, `picture-in-picture:`.
+
+## Structural
+
+`first:`, `last:`, `odd:`, `even:`, `only:`, `empty:`, `first-of-type:`, `last-of-type:`,
+`only-of-type:`, and their negations. `not-first:` becomes `&:not(:first-child)`.
+
+## Group and peer
+
+Mark the parent with `group` and the sibling with `peer`. Both are explicit markers that emit no CSS
+themselves.
+
+```html
+<a class="group rounded-xl p-6 transition hover:shadow-lg">
+  <span class="transition group-hover:scale-105">icon</span>
+</a>
+
+<input class="peer" type="checkbox" />
+<label class="peer-checked:font-semibold">Enable</label>
+```
+
+Group states: `hover`, `focus`, `focus-visible`, `focus-within`, `active`, `visited`, `disabled`,
+`checked`, `open`, `placeholder-shown`, `invalid`, `valid`, `required`, `empty`, `target`.
+
+Peer states: the same list plus `enabled` and `indeterminate`.
+
+Named groups use a slash: `group/name` in markup and `group-hover/name:` on the utility, which emits
+`.group\/name:hover &`.
+
+## Accessibility and media
+
+| Variant | Media query |
+| --- | --- |
+| `motion-safe:` | `prefers-reduced-motion: no-preference` |
+| `motion-reduce:` | `prefers-reduced-motion: reduce` |
+| `contrast-more:` | `prefers-contrast: more` |
+| `contrast-less:` | `prefers-contrast: less` |
+| `print:` | `print` |
+| `portrait:` | `orientation: portrait` |
+| `landscape:` | `orientation: landscape` |
+
+FlexUI never disables motion globally. Use `motion-reduce:` on the properties that should stop
+animating.
+
+## Theme
+
+`dark:` prefixes an ancestor selector, `.dark &`, so switching themes is a class toggle on `<html>`:
+
+```html
+<html class="dark">
+  <body class="bg-white dark:bg-slate-950">…</body>
+</html>
+```
+
+`light:` re-asserts the base style with the lowest variant rank, which keeps explicit light-mode
+overrides predictable inside a dark subtree. The `darkMode` config field selects the strategy:
+`class` (default), `media` or `both`.
+
+## Data, ARIA and has
+
+```html
+<div data-[state=open]:block hidden>…</div>
+<button aria-[expanded=true]:bg-slate-100>Toggle</button>
+<div class="has-[:checked]:ring-2">…</div>
+```
+
+The bracketed part is inserted into the selector. `data-[state=open]` becomes `[data-state=open]`, and
+`has-[:checked]` becomes `&:has(:checked)`.
+
+## supports
+
+```html
+<div class="supports-[display:grid]:grid block">…</div>
+```
+
+## Container queries
+
+```html
+<div class="@container">
+  <div class="grid @sm:grid-cols-2 @[40rem]:grid-cols-3">…</div>
+</div>
+```
+
+`@xs` through `@7xl` use the container size tokens (20rem to 80rem). `@[<length>]` accepts any length.
+
+## Arbitrary selectors
+
+```html
+<ul class="[&>li]:py-2 [&>li:last-child]:border-b-0">
+  <li>one</li>
+</ul>
+```
+
+`&` marks where the element's own selector goes. A selector without `&` is treated as an ancestor:
+`[.theme]` becomes `.theme &`.
+
+## Custom variants
+
+The `variants` config field maps a name to a selector template or an at-rule:
+
+```json
+{
+  "variants": {
+    "any-hover": "@media (any-hover: hover)",
+    "prose": ".prose &"
+  }
+}
+```
+
+A value starting with `@` is used as an at-rule; anything else is a selector template.
+
+## Ordering
+
+Variant order is fixed so the cascade is predictable:
+
+1. Base utilities
+2. State, arbitrary and theme variants
+3. Group and peer variants
+4. Accessibility media queries
+5. Breakpoints, ascending
+6. Container queries
+7. `@supports`
+8. `print`
+
+Within one context, rules sort by utility order, variant rank, variant count and class name. The same
+input produces the same stylesheet, independent of the order classes appear in your files.

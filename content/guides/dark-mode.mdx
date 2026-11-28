@@ -1,0 +1,124 @@
+---
+title: Dark mode
+description: "Configure dark tokens, avoid a flash on load, and expose a theme control that works."
+order: 4
+---
+
+FlexUI supports three dark-mode strategies. The default, `class`, is the one that allows a manual
+toggle.
+
+## Class strategy
+
+```json
+{ "darkMode": "class" }
+```
+
+Dark tokens apply under `.dark`, and `dark:` variants emit `.dark &`. Put the class on `<html>`:
+
+```html
+<html class="dark">
+```
+
+```html
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">…</body>
+```
+
+Components need no `dark:` classes: they read role tokens, which already have dark values.
+
+## Media strategy
+
+```json
+{ "darkMode": "media" }
+```
+
+Dark tokens are emitted inside `@media (prefers-color-scheme: dark)`. The user's system setting decides
+the theme, and a manual toggle has no effect.
+
+## Both
+
+```json
+{ "darkMode": "both" }
+```
+
+The system preference is the default, and the `.dark` class overrides it. This is the useful choice
+when you want a toggle that starts from the OS setting.
+
+## Avoiding a flash
+
+A class applied after hydration produces a light flash. Add a small inline script in `<head>` that
+runs before the page paints:
+
+```html
+<script>
+  (function () {
+    try {
+      var stored = localStorage.getItem("flexui-theme");
+      var mode = stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
+      var dark = mode === "dark" ||
+        (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.classList.toggle("dark", dark);
+      document.documentElement.setAttribute("data-fui-theme-mode", mode);
+    } catch (error) {}
+  })();
+</script>
+```
+
+The storage key `flexui-theme` is the runtime's default. Using the same key keeps the script and the
+runtime in agreement.
+
+## A working toggle
+
+Markup-only controls are bound by `initTheme`:
+
+```html
+<button data-fui-theme-toggle aria-label="Switch theme">Theme</button>
+
+<button data-fui-theme-set="light">Light</button>
+<button data-fui-theme-set="dark">Dark</button>
+<button data-fui-theme-set="system">System</button>
+```
+
+```ts
+import { initTheme } from "flexui-runtime/theme";
+initTheme();
+```
+
+Or call the store directly:
+
+```ts
+import { setTheme, toggleTheme, getTheme, getResolvedTheme } from "flexui-runtime/theme";
+
+setTheme("dark");     // persists to localStorage
+toggleTheme();        // light → dark → system
+getTheme();           // "light" | "dark" | "system"
+getResolvedTheme();   // "light" | "dark"
+```
+
+`setTheme` toggles the `dark` class, sets `data-fui-theme-mode` and `color-scheme`, and emits
+`fui:themechange`. Listen for that event to update your own UI:
+
+```ts
+document.addEventListener("fui:themechange", (event) => {
+  const detail = (event as CustomEvent<{ mode: string; resolved: string }>).detail;
+  console.log(detail.mode, detail.resolved);
+});
+```
+
+## Choosing tokens
+
+Two approaches mix badly. Pick one per property:
+
+| Approach | Example | When |
+| --- | --- | --- |
+| Role tokens | `bg-surface text-fg` | The colour should follow the theme automatically |
+| Explicit variants | `bg-white dark:bg-slate-950` | The colour is intentionally different from the role |
+
+Mixing them on one element is how "dark mode is broken on this page" usually happens: a role token
+sets a dark value, then an explicit `dark:bg-*` overrides it with something unintended.
+
+## Testing
+
+1. Toggle the class in devtools and look for elements that do not change.
+2. Check every role you overrode has a `semanticDark` counterpart.
+3. Check images, borders and focus rings, not only backgrounds.
+4. Check contrast in both modes. Token defaults are chosen to pass, but a custom accent may not.

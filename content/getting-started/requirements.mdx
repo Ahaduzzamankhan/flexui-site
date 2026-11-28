@@ -1,0 +1,85 @@
+---
+title: Requirements
+description: "Node and Bun versions, supported platforms, browser features the generated CSS relies on, and what building from source needs."
+order: 2
+---
+
+## Toolchain
+
+| Requirement | Version | Notes |
+| --- | --- | --- |
+| Node.js | 18 or newer | The npm wrapper declares `engines.node >= 18` |
+| Bun | 1.1 or newer | Runs the same wrapper |
+| npm | Any version bundled with a supported Node release | pnpm and yarn also work |
+
+Go is not required to use FlexUI. It is only required to build the compiler from source.
+
+## Platforms
+
+Published binaries cover six targets:
+
+- Windows x64 and ARM64
+- Linux x64 and ARM64
+- macOS x64 (Intel) and ARM64 (Apple silicon)
+
+Other platforms have no published package. `FLEXUI_BINARY` allows a locally built binary on any
+platform Go supports.
+
+## Disk and process requirements
+
+The compiler is a single executable of a few megabytes. A project also stores its build cache under
+`.flexui/` and its output stylesheet at the configured path. The cache can be removed at any time with
+`npx flexui clean`.
+
+Builds use `runtime.NumCPU()` workers. Resolution is parallel, but output order is independent of
+scheduling, so build results do not change with core count.
+
+## Browser features
+
+Generated CSS targets current evergreen browsers. Four features are used directly, and a browser
+without one of them ignores only the rules that rely on it:
+
+| Feature | Used for |
+| --- | --- |
+| Cascade layers (`@layer`) | Keeping preflight, theme, components and utilities in a defined order |
+| Custom properties | Theme tokens and the composition of shadows, rings and transforms |
+| `color-mix()` | Opacity modifiers such as `bg-slate-900/70` |
+| Container queries | `@sm:` and `@[40rem]:` container variants |
+
+`:has()` is used only by `has-[…]` variants. The popover API is used by the runtime's popover
+controller, which falls back to a `hidden` attribute when the API is unavailable. Native `<dialog>` is
+required for the dialog and drawer controllers; without it, dialogs remain in the document flow.
+
+## Framework requirements
+
+The runtime and framework helpers are ESM and have no runtime dependencies.
+
+- `flexui-react` requires React 18 or newer as a peer dependency.
+- `flexui-vue` requires Vue 3 as a peer dependency.
+- `flexui-svelte` actions do not import Svelte, so they work in Svelte 4 and 5.
+- `flexui-vite` requires Vite as an optional peer dependency.
+
+The compiler itself is framework-agnostic. It scans files and writes CSS.
+
+## TypeScript
+
+The compiler package ships type declarations for its programmatic API. The runtime ships strict types
+for every module. No `@types` package is needed.
+
+## Building the compiler from source
+
+This requires Go, using the version pinned by `go.mod`, and a C toolchain is not needed because the
+compiler uses only the standard library.
+
+```bash
+go test ./...
+go build -o bin/flexui ./cmd/flexui
+```
+
+The JavaScript packages use TypeScript:
+
+```bash
+bun install
+bun run typecheck
+bun run build:js
+```

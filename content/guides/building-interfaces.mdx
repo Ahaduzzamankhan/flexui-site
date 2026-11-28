@@ -1,0 +1,166 @@
+---
+title: Build interfaces
+description: "Patterns for page shells, navigation, hero sections, grids, forms, tables and empty states."
+order: 2
+---
+
+These patterns use only classes FlexUI ships. They are starting points, not a design system; spacing
+and type choices should follow your own tokens.
+
+## Page shell
+
+```html
+<body class="min-h-screen bg-surface text-fg">
+  <header class="sticky top-0 z-40 border-b border-line bg-surface">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-3">
+      <a href="/" class="text-base font-semibold tracking-tight">Northwind</a>
+      <nav class="hidden items-center gap-6 text-sm text-fg-muted sm:flex">
+        <a href="/docs" class="hover:text-fg">Docs</a>
+        <a href="/pricing" class="hover:text-fg">Pricing</a>
+      </nav>
+      <button class="fui-btn fui-btn--primary fui-btn--sm">Sign in</button>
+    </div>
+  </header>
+  <main class="mx-auto max-w-6xl px-6 py-12">…</main>
+</body>
+```
+
+`bg-surface` and `text-fg` read the theme roles, so the shell follows the active theme without
+`dark:` duplicates.
+
+## Hero
+
+```html
+<section class="border-b border-line py-20">
+  <div class="mx-auto max-w-3xl px-6">
+    <p class="font-mono text-xs uppercase tracking-widest text-fg-subtle">Release 2.0.1</p>
+    <h1 class="type-display mt-4 text-balance">Inventory that keeps up.</h1>
+    <p class="mt-4 max-w-xl text-lg leading-relaxed text-fg-muted">
+      Track stock across locations and close the month without a spreadsheet.
+    </p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href="#" class="fui-btn fui-btn--primary">Book a demo</a>
+      <a href="#" class="fui-btn fui-btn--outline">Read the docs</a>
+    </div>
+  </div>
+</section>
+```
+
+`text-balance` maps to `text-wrap: balance`, which is why the headline wraps evenly without manual
+line breaks.
+
+## Feature grid
+
+```html
+<div class="grid gap-6 md:grid-cols-3">
+  <article class="rounded-lg border border-line p-6">
+    <h2 class="text-base font-semibold">Live stock</h2>
+    <p class="mt-2 text-sm leading-relaxed text-fg-muted">Quantities update as orders move.</p>
+  </article>
+</div>
+```
+
+Use `minmax(0, 1fr)` tracks, which `grid-cols-3` already provides, so long words do not widen a
+column.
+
+## Metrics
+
+```html
+<article class="fui-card">
+  <div class="fui-card-header">
+    <h2 class="fui-card-title">Requests per minute</h2>
+  </div>
+  <div class="fui-card-body">
+    <div class="fui-stat">
+      <span class="fui-stat-label">Last hour</span>
+      <span class="fui-stat-value">1,284</span>
+      <span class="fui-stat-delta" data-trend="up">8.2%</span>
+    </div>
+  </div>
+</article>
+```
+
+Component classes carry the surface, border, radius and typography. Add utilities for layout only.
+
+## Forms
+
+```html
+<form class="grid max-w-md gap-4">
+  <div class="fui-field">
+    <label class="fui-label" for="name">Name</label>
+    <input class="fui-input" id="name" name="name" autocomplete="name" required />
+  </div>
+  <div class="fui-field">
+    <label class="fui-label" for="email">Email</label>
+    <input class="fui-input" id="email" name="email" type="email" aria-describedby="email-help" />
+    <p class="fui-help" id="email-help">We reply within one business day.</p>
+  </div>
+  <button class="fui-btn fui-btn--primary" type="submit">Send</button>
+</form>
+```
+
+For validation, add `aria-invalid="true"` and a `fui-error` message with a matching
+`aria-describedby`. The CSS styles the state; your code sets the attributes.
+
+## Tables
+
+```html
+<div class="fui-table-wrap">
+  <table class="fui-table">
+    <thead>
+      <tr>
+        <th class="fui-th">Item</th>
+        <th class="fui-th fui-td--num">Quantity</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="fui-tr">
+        <td class="fui-td">Canvas tote</td>
+        <td class="fui-td fui-td--num">128</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+The wrapper handles horizontal overflow. `fui-td--num` aligns numeric columns.
+
+## Empty states
+
+```html
+<div class="rounded-lg border border-dashed border-line p-10 text-center">
+  <h2 class="text-base font-semibold">No deployments yet</h2>
+  <p class="mx-auto mt-2 max-w-sm text-sm text-fg-muted">
+    Push a commit to the main branch to create the first one.
+  </p>
+  <button class="fui-btn fui-btn--outline mt-4">Connect a repository</button>
+</div>
+```
+
+## Dialogs and menus
+
+Markup contracts matter more than styling here. A dialog needs `data-fui-dialog` and a trigger with
+`data-fui-open`; a menu needs `role="menu"` and items with `role="menuitem"`. The
+[runtime API](/docs/api/runtime#markup-contracts) lists every attribute.
+
+## Responsive strategy
+
+| Breakpoint | Typical change |
+| --- | --- |
+| Base | Single column, stacked navigation |
+| `sm` | Inline navigation, two-column forms |
+| `md` | Three-column feature grids |
+| `lg` | Sidebar plus content |
+| `xl` | Wider content measure, not more columns |
+
+Adding columns at every breakpoint usually produces cramped layouts. Change structure when the
+content needs it, not to use every breakpoint.
+
+## Accessibility checks
+
+- Every interactive element is a real `button` or `a`, not a styled `div`.
+- Focus styles are not removed. FlexUI's component CSS includes focus rings; utilities that set
+  `outline-none` should add a replacement.
+- Form inputs have labels; help and error text are linked with `aria-describedby`.
+- Tabs, dialogs and menus use the ARIA attributes from the runtime contract.
+- Colour contrast is a token decision; a role that passes in light mode may fail in dark mode.

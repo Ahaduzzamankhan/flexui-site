@@ -1,0 +1,95 @@
+---
+title: Core concepts
+description: "The vocabulary used across the compiler, the configuration and this documentation."
+order: 3
+---
+
+Most FlexUI behaviour follows from a small set of terms. They are used consistently in the CLI
+reference, the API pages and the guides.
+
+| Term | Meaning |
+| --- | --- |
+| Candidate | A class-like token extracted from a source file, such as `md:hover:bg-slate-800` |
+| Utility | The part of a candidate after its variants: `bg-slate-800` |
+| Variant | A prefix that changes the selector or wraps the rule in an at-rule: `md:`, `hover:`, `dark:` |
+| Arbitrary value | A bracketed value used instead of a theme token: `w-[350px]` |
+| Arbitrary property | A bracketed property declaration: `[mask-type:luminance]` |
+| Theme token | A named value from a scale: spacing `4`, colour `slate-800`, radius `xl` |
+| Content set | The files the scanner reads, defined by `content` globs |
+| Safelist | Classes emitted even when no scanned file mentions them |
+| Layer | A CSS cascade layer: `flexui.base`, `flexui.theme`, `flexui.components`, `flexui.utilities` |
+| Component class | A class from the component registry, prefixed `fui-` |
+| Controller | A runtime object bound to one element, such as a dialog or tabs container |
+
+## Candidates and resolution
+
+A candidate is split on top-level colons. Everything before the final segment is a variant; the final
+segment is the utility. Variants compose left to right:
+
+```html
+<button class="md:dark:hover:bg-slate-800">Save</button>
+```
+
+```css
+@media (min-width: 768px) {
+  .dark .md\:dark\:hover\:bg-slate-800:hover {
+    background-color: #1e293b;
+  }
+}
+```
+
+Unknown utilities are dropped silently. Unknown variants do not parse. A candidate that resolves to
+no declarations never reaches the stylesheet.
+
+## Content scanning
+
+The scanner walks the project once, prunes build directories, matches the configured globs and
+returns files in sorted order. It understands markup and script syntax through state machines rather
+than regular expressions, which is why class names inside strings, template literals and framework
+attributes are found without false positives from prose.
+
+Files outside the `content` set are never read. A class that exists only in a computed string will
+not be found unless it is added to the safelist.
+
+## Theme tokens
+
+Every scale in the theme becomes a CSS custom property in the `flexui.theme` layer. Utilities
+reference those properties rather than inlining values, which is what allows a token override or a
+theme switch to take effect without recompiling:
+
+```css
+:root {
+  --flexui-accent: oklch(0.62 0.19 265);
+}
+```
+
+Component classes read the same properties, so overriding one token changes utilities and
+components together.
+
+## Layers
+
+Generated CSS declares its layers in one place:
+
+```css
+@layer flexui.theme, flexui.base, flexui.components, flexui.utilities;
+```
+
+Utilities come last, so `class="fui-btn px-6"` keeps the component styling and applies the padding
+override without `!important`. Author CSS written in the entry stylesheet is appended after the
+layers and is unlayered, so it wins over everything generated.
+
+## Build cache and manifest
+
+Two caches exist. The whole-build cache stores a finished stylesheet under a key derived from the
+compiler version, the options that affect output, the passthrough CSS, the safelist and every scanned
+file's path and content hash. The incremental manifest stores per-file size, modification time,
+content hash and extracted candidates, so an unchanged file is never read again.
+
+`--no-cache` bypasses both. `flexui clean` removes `.flexui/`.
+
+## Runtime controllers
+
+A controller owns the behaviour of one element: `<dialog>` and drawer controllers, dropdowns,
+popovers, tabs, command palettes and the theme store. `init()` binds every controller found under a
+root and returns a cleanup function. Controllers are idempotent; binding the same element twice
+returns the existing controller.

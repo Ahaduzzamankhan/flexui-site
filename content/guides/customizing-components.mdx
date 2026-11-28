@@ -1,0 +1,153 @@
+---
+title: Customize components
+description: "Override a built-in with utilities, then move the change into tokens or a custom component."
+order: 3
+---
+
+There are four ways to change a component's appearance, in increasing order of scope. Start with the
+smallest one that solves the problem.
+
+## 1. Utilities on the element
+
+```html
+<button class="fui-btn fui-btn--primary rounded-full px-6">Pill button</button>
+```
+
+Utilities are in a later layer than components, so this works without `!important`. Use it for a
+one-off difference.
+
+## 2. Token override
+
+If several buttons need the same change, override the token:
+
+```css
+:root {
+  --flexui-accent: oklch(0.62 0.19 265);
+  --flexui-radius-lg: 0.625rem;
+}
+```
+
+Every component that reads those properties follows, including dialogs, tabs and form controls.
+
+For a build-time change, put the same values in the config:
+
+```json
+{
+  "theme": {
+    "semanticLight": { "accent": "oklch(0.62 0.19 265)" },
+    "semanticDark": { "accent": "oklch(0.74 0.16 265)" }
+  }
+}
+```
+
+## 3. A new component
+
+When the pattern does not exist, define it:
+
+```json
+{
+  "components": {
+    "notice": {
+      "base": {
+        "display": "flex",
+        "gap": "0.75rem",
+        "padding": "0.875rem 1rem",
+        "border": "1px solid var(--flexui-line)",
+        "border-radius": "var(--flexui-radius-lg)",
+        "background-color": "var(--flexui-surface-muted)"
+      },
+      "variants": {
+        "info": { "border-color": "var(--flexui-accent)" },
+        "danger": { "border-color": "var(--flexui-danger)", "background-color": "var(--flexui-danger-muted)" }
+      },
+      "parts": {
+        "icon": { "flex": "none", "width": "1.25rem", "height": "1.25rem" },
+        "body": { "flex": "1", "min-width": "0" }
+      },
+      "states": {
+        "[hidden]": { "display": "none" }
+      }
+    }
+  }
+}
+```
+
+```html
+<div class="fui-notice fui-notice--danger">
+  <svg class="fui-notice-icon" aria-hidden="true">…</svg>
+  <div class="fui-notice-body">
+    <p class="font-medium">Deployment failed</p>
+    <p class="text-sm text-fg-muted">The build exited with status 1.</p>
+  </div>
+</div>
+```
+
+`fui-notice` carries the base declarations, `fui-notice--danger` the variant, and `fui-notice-body`
+and `fui-notice-icon` the parts.
+
+## 4. Replace a built-in
+
+Define a component with the same name as a built-in to replace it:
+
+```json
+{
+  "components": {
+    "btn": {
+      "base": {
+        "display": "inline-flex",
+        "align-items": "center",
+        "padding": "0.5rem 1rem",
+        "border-radius": "9999px",
+        "background-color": "var(--flexui-accent)",
+        "color": "var(--flexui-accent-fg)"
+      },
+      "variants": {
+        "ghost": { "background-color": "transparent", "color": "var(--flexui-fg)" }
+      }
+    }
+  }
+}
+```
+
+Existing `fui-btn` call sites keep working. Utilities still override the result.
+
+<Callout tone="warning" title="Replacing a built-in removes its variants">
+  A custom `btn` definition replaces the built-in entirely, including `fui-btn--outline`,
+  `--danger`, `--sm` and the rest unless you redefine them. Build on `extends: "btn"` under a
+  different name when you only want to adjust a few properties.
+</Callout>
+
+## Inheritance
+
+```json
+{
+  "components": {
+    "panel": {
+      "base": { "padding": "1.25rem", "border-radius": "var(--flexui-radius-lg)" }
+    },
+    "panel-flush": {
+      "extends": "panel",
+      "base": { "padding": "0" }
+    }
+  }
+}
+```
+
+Extending a custom component inherits its base, variants, parts and states. Extending a built-in
+inherits the declarations applied to that built-in's own element, not its states or parts.
+
+## Verify
+
+```bash
+npx flexui inspect | grep fui-notice
+```
+
+A missing class means the definition failed validation or the markup is outside the content set. A
+class present but overridden means an unlayered author rule sets the same property.
+
+## Naming
+
+- Lowercase letters, digits and single dashes: `notice`, `hero-panel`.
+- Variants describe meaning, not appearance: `success`, not `green`.
+- Parts name the child's role: `title`, `actions`, `icon`.
+- Avoid duplicating a built-in name unless you intend a full replacement.

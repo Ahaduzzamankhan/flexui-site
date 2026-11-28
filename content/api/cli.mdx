@@ -1,0 +1,130 @@
+---
+title: CLI reference
+description: "Every FlexUI command, flag, directive and exit code."
+order: 1
+---
+
+```
+flexui <command> [options] [project-dir]
+```
+
+`project-dir` defaults to the current directory. With a project install the command is `npx flexui`;
+after a global install it is `flexui`.
+
+## Commands
+
+| Command | Purpose | Writes files |
+| --- | --- | --- |
+| `flexui build` | Compile the classes used by your sources | Yes |
+| `flexui watch` | Rebuild when a scanned file changes; same options as `build` | Yes |
+| `flexui inspect` | Print resolved rules in emission order | No |
+| `flexui init` | Create `flexui.config.json` and `src/styles.css` | Yes, never overwrites |
+| `flexui clean` | Remove `.flexui/` | Deletes cache |
+| `flexui version` | Print the compiler version and platform | No |
+| `flexui help` | Print usage | No |
+
+`compile` is an alias for `build`. `--version`, `-v`, `--help` and `-h` are accepted at the top level.
+
+## Options
+
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `--config <file>` | Config file path | `flexui.config.json`, then `flexui.json` |
+| `--input <file>` | Entry stylesheet containing `@flexui` directives | config `input`, else none |
+| `--output <file>` | Output stylesheet path | config `output`, else `dist/flexui.css` |
+| `--content <globs>` | Comma-separated globs, replacing the config list | config `content` |
+| `--safelist <list>` | Comma-separated classes, appended to the config list | config `safelist` |
+| `--minify` | Emit compact CSS | config `minify` |
+| `--watch` | Rebuild on change; equivalent to the `watch` command | off |
+| `--no-cache` | Ignore both caches | off |
+| `--verbose` | Print scan and cache details | off |
+
+Flags override the config only when they are actually passed. A flag's default never replaces a
+config value; this is why `minify: true` in the config survives a plain `flexui build`.
+
+## Config discovery
+
+Without `--config`, FlexUI looks for `flexui.config.json` and then `flexui.json` in the project
+directory. A relative `--config` path resolves from the project directory, not the shell's working
+directory.
+
+## Directives
+
+```css
+@flexui base;        /* preflight reset */
+@flexui utilities;   /* generated utilities */
+```
+
+Directives are removed from the output. The rest of the entry file is appended verbatim after the
+generated layers. Any other `@flexui` directive fails the build and names the file.
+
+## Output
+
+```
+flexui 2.0.1
+  dist/flexui.css
+  42 files -> 318 candidates -> 297 rules -> 21.4 kB
+  38ms
+```
+
+A cache hit appends `(cached)`. `--verbose` adds lines such as `· scanned 42 files` and
+`· cache hit <key>`.
+
+## `init`
+
+```
+  created flexui.config.json
+  created src/styles.css
+```
+
+Existing files are reported as `exists` and left untouched. The generated config uses the default
+content globs and `dist/flexui.css`; the entry stylesheet contains the two directives.
+
+## `inspect`
+
+Prints one line per rule plus a summary:
+
+```
+.p-4 { padding: 1rem; }
+@media (min-width: 768px) .md\:flex { display: flex; }
+
+2 rules from 18 candidates across 1 files
+```
+
+`inspect` sets `NoCache`, so it always reflects current files. It does not write the output
+stylesheet, even if one is configured.
+
+## `clean`
+
+```
+removed .flexui
+```
+
+Removes the whole cache directory. Safe to run at any time; the next build recreates it.
+
+## Skip rules
+
+The scanner never traverses `node_modules`, `.git`, `dist`, `build`, `out`, `.next`, `.nuxt`,
+`.svelte-kit`, `coverage`, `.cache`, `vendor`, `target`, `tmp` and similar build directories.
+Directories are pruned before globbing, so a broad `./**/*` pattern stays cheap.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | Build or configuration failure |
+| `2` | Usage error: unknown command, bad flag |
+
+## Environment
+
+| Variable | Effect |
+| --- | --- |
+| `FLEXUI_BINARY` | Absolute or relative path to the compiler binary; skips package resolution |
+| `NO_COLOR` | Not read in 2.0.1; output has no colour codes |
+
+## Related
+
+- [Configuration reference](/docs/api/configuration)
+- [Compiler API](/docs/api/compiler-api) for calling these commands from Node
+- [Errors](/docs/core/errors) for message-to-cause mapping

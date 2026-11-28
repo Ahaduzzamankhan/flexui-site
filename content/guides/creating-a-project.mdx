@@ -1,0 +1,122 @@
+---
+title: Create a project
+description: "Set up FlexUI from an empty directory or an existing framework project, and verify the first build."
+order: 1
+---
+
+The setup is the same in every project: install the compiler, describe what to scan, write an entry
+stylesheet, build, then link the output. The differences are which files exist and who runs the
+build.
+
+## Static HTML
+
+```bash
+mkdir northwind && cd northwind
+npm init -y
+npm install --save-dev flexui-v2
+npx flexui init
+```
+
+Edit `flexui.config.json` so `content` matches your pages:
+
+```json
+{
+  "content": ["./index.html", "./pages/**/*.html"],
+  "output": "dist/flexui.css",
+  "minify": false,
+  "safelist": []
+}
+```
+
+Link the stylesheet in each page:
+
+```html
+<link rel="stylesheet" href="/dist/flexui.css" />
+```
+
+Build and watch:
+
+```bash
+npx flexui build
+npx flexui watch
+```
+
+## Vite
+
+```bash
+npm create vite@latest my-app -- --template react-ts
+cd my-app
+npm install
+npm install -D flexui-vite flexui-v2
+```
+
+```ts
+// vite.config.ts
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { flexui } from "flexui-vite";
+
+export default defineConfig({
+  plugins: [react(), flexui({ output: "public/flexui.css" })],
+});
+```
+
+`public/flexui.css` is served at `/flexui.css` during development and copied into the build output.
+Add the link to `index.html`:
+
+```html
+<link rel="stylesheet" href="/flexui.css" />
+```
+
+The plugin's default output is the config value, so setting `output` in one place is enough. If you
+leave the default, link `/dist/flexui.css` and make sure the path is served by Vite.
+
+## Vue and Svelte
+
+The plugin is framework-agnostic:
+
+```ts
+plugins: [flexui({ content: ["./src/**/*.{vue,ts}"] })],
+```
+
+```ts
+plugins: [flexui({ content: ["./src/**/*.{svelte,ts}"] })],
+```
+
+Set `content` explicitly when the framework's files live outside the directories the plugin scans by
+default.
+
+## Existing project checklist
+
+1. Is `content` pointing at the files that contain class attributes?
+2. Is the stylesheet linked with the same path the compiler writes?
+3. Are runtime-composed classes listed in `safelist`?
+4. Does `npx flexui inspect` print the classes you expect?
+5. Is `.flexui/` and the generated stylesheet in `.gitignore`?
+
+## Common mistakes
+
+| Mistake | Symptom |
+| --- | --- |
+| Scanning only `src/` while markup is in `app/` | Classes from the missing files never appear |
+| Linking `dist/flexui.css` from a page served at another root | 404, unstyled page |
+| Building before creating the entry stylesheet | Components and preflight still work, but your passthrough CSS is missing |
+| Relying on a dynamic class name | The class is absent from the stylesheet |
+| Committing `.flexui/` | Large, machine-specific cache in version control |
+
+## Verify
+
+```bash
+npx flexui version
+npx flexui inspect | head -5
+npx flexui build --minify
+```
+
+The build output should report a file count greater than zero. If it reports zero files, the globs do
+not match anything.
+
+## Next
+
+- [Build interfaces](/docs/guides/building-interfaces)
+- [Configuration reference](/docs/api/configuration)
+- [Troubleshooting](/docs/guides/troubleshooting)

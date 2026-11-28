@@ -1,0 +1,157 @@
+---
+title: Components
+description: "The CSS component layer: buttons, forms, navigation, overlays, data display, and layout shells."
+order: 4
+---
+
+FlexUI ships a component layer written as plain CSS classes. It is not a separate framework: the
+classes use semantic HTML and the same design tokens as utilities, and they live in
+`@layer flexui.components`, so a utility always wins when you need an override.
+
+A component class is emitted only when it appears in scanned content, just like a utility. There is
+no import and no extra directive.
+
+```html
+<button class="fui-btn fui-btn--primary">Save changes</button>
+```
+
+```css
+/* src/styles.css */
+@flexui base;
+@flexui utilities;
+```
+
+The generated stylesheet contains `flexui.theme`, `flexui.base`, `flexui.components` and
+`flexui.utilities`, in that order.
+
+## Buttons and badges
+
+| Class | Purpose |
+| --- | --- |
+| `fui-btn` | Base button, link or label |
+| `fui-btn--primary`, `--secondary`, `--outline`, `--ghost`, `--danger` | Variants |
+| `fui-btn--sm`, `--lg`, `--icon`, `--block` | Size and layout |
+| `fui-badge`, `fui-badge--accent`, `--success`, `--warning`, `--danger` | Status pills |
+
+```html
+<button class="fui-btn fui-btn--primary">Primary</button>
+<button class="fui-btn fui-btn--outline fui-btn--sm">Small outline</button>
+<button class="fui-btn fui-btn--icon" aria-label="Close">×</button>
+<span class="fui-badge fui-badge--success">Active</span>
+```
+
+## Cards, stats and data display
+
+`fui-card` with `fui-card-header`, `fui-card-title`, `fui-card-body`, `fui-card-footer` and
+`fui-card-grid`. `fui-stat` with `fui-stat-label`, `fui-stat-value` and `fui-stat-delta`; the delta
+reads `data-trend="up"` or `"down"`.
+
+```html
+<article class="fui-card">
+  <div class="fui-card-header"><h2 class="fui-card-title">Revenue</h2></div>
+  <div class="fui-card-body">
+    <div class="fui-stat">
+      <span class="fui-stat-label">This month</span>
+      <span class="fui-stat-value">$24,800</span>
+      <span class="fui-stat-delta" data-trend="up">12.4%</span>
+    </div>
+  </div>
+</article>
+```
+
+Also available: `fui-avatar` (`--sm`, `--lg`), `fui-separator` (`--vertical`), `fui-skeleton`,
+`fui-spinner`, `fui-progress` with `fui-progress-bar`, `fui-table-wrap` / `fui-table` / `fui-tr` /
+`fui-th` / `fui-td` (`--num`), `fui-timeline` with `fui-timeline-item`, `fui-timeline-dot` and
+`fui-timeline-body`, `fui-tree`, `fui-calendar`, `fui-chart` and `fui-price`.
+
+## Forms
+
+`fui-field`, `fui-label`, `fui-help`, `fui-error`, `fui-input`, `fui-select`, `fui-textarea`,
+`fui-checkbox` with `fui-check`, `fui-radio`, `fui-switch`, `fui-slider`, `fui-search` with
+`fui-search-input`, `fui-fieldset` and `fui-legend`.
+
+```html
+<div class="fui-field">
+  <label class="fui-label" for="email">Email</label>
+  <input class="fui-input" id="email" type="email" aria-describedby="email-help" />
+  <p class="fui-help" id="email-help">We only use this for receipts.</p>
+</div>
+
+<label class="fui-check">
+  <input class="fui-checkbox" type="checkbox" checked />
+  Email me product updates
+</label>
+```
+
+Pair `fui-error` with `aria-invalid="true"` and `aria-describedby` on the input. The CSS styles the
+state; it does not set ARIA attributes for you.
+
+## Navigation
+
+`fui-navbar` with `fui-navbar-brand`, `fui-navbar-links` and `fui-navbar-link`; `fui-breadcrumb` with
+`fui-breadcrumb-item` and `fui-breadcrumb-sep`; `fui-pagination`; `fui-tabs` with `fui-tablist`,
+`fui-tab` and `fui-tabpanel`; `fui-sidebar` with `fui-sidebar-section` and `fui-sidebar-link`;
+`fui-steps` with `fui-step`; `fui-menu` with `fui-menu-label`, `fui-menu-item` and `fui-menu-sep`.
+
+Add `data-fui-tabs`, `data-fui-dropdown` or `data-fui-command` to opt into the
+[runtime](/docs/api/runtime). Without it the markup still renders, and native elements still work.
+
+## Overlays
+
+`fui-dialog` with `fui-dialog-header`, `fui-dialog-title`, `fui-dialog-body`, `fui-dialog-footer` and
+`fui-dialog-close`. `fui-drawer` with `fui-drawer-header`, `fui-drawer-body`, `fui-drawer-footer` and
+`fui-drawer--left`. Also `fui-popover`, `fui-tooltip`, and `fui-toast-region` with `fui-toast`
+(`--info`, `--success`, `--danger`), `fui-toast-content`, `fui-toast-title`, `fui-toast-description`
+and `fui-toast-close`.
+
+```html
+<dialog class="fui-dialog" data-fui-dialog aria-labelledby="title">
+  <div class="fui-dialog-header">
+    <h2 class="fui-dialog-title" id="title">Edit profile</h2>
+    <button class="fui-dialog-close" data-fui-close aria-label="Close">×</button>
+  </div>
+  <div class="fui-dialog-body">…</div>
+  <div class="fui-dialog-footer">
+    <button class="fui-btn fui-btn--ghost" data-fui-close>Cancel</button>
+    <button class="fui-btn fui-btn--primary">Save</button>
+  </div>
+</dialog>
+```
+
+## Command palette
+
+`fui-cmd`, `fui-cmd-input`, `fui-cmd-list`, `fui-cmd-item`, `fui-cmd-empty`. Use them inside a dialog
+with `data-fui-command`. The runtime section documents the keyboard contract.
+
+## Layout shells
+
+Optional shells built from the same tokens: `fui-app` (`fui-app-header`, `fui-app-sidebar`,
+`fui-app-main`), `fui-dashboard` with `fui-dashboard-grid` and `fui-dashboard-span-2`, `fui-docs`
+(`fui-docs-nav`, `fui-docs-article`, `fui-docs-toc`), `fui-settings` (`fui-settings-nav`,
+`fui-settings-panel`), `fui-shop-grid`, `fui-product-media`, `fui-bento` (`fui-bento-wide`,
+`fui-bento-tall`), `fui-page` and `fui-search-results`.
+
+## Theming and overrides
+
+Components read the shared `--flexui-*` custom properties. Override a token once, or add utilities on
+the element:
+
+```html
+<button class="fui-btn fui-btn--primary rounded-full px-6">Pill button</button>
+```
+
+Because utilities are in a later layer, `px-6` and `rounded-full` win over the component defaults
+without `!important`. Author CSS in the entry stylesheet is unlayered and wins over both.
+
+## Custom components
+
+The registry is open. Define components in `flexui.config.json` with base declarations, variants,
+parts, state selectors and inheritance, then use them as `fui-<name>` classes. A custom component can
+replace a built-in of the same name. See [Custom components](/docs/core/custom-components).
+
+## What the component layer does not do
+
+- It does not add JavaScript behaviour. That is the runtime's job.
+- It does not set ARIA attributes or manage focus.
+- It does not generate markup or provide framework components.
+- It does not include icons or images.

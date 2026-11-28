@@ -1,0 +1,127 @@
+---
+title: Animations
+description: "Built-in animations, timing controls, staggering, timelines, custom keyframes, and reduced motion."
+order: 5
+---
+
+Animations are ordinary CSS: a `@keyframes` block plus an `animation` declaration whose parts read
+custom properties. That lets `animate-duration-500` override one part of a named animation, and lets a
+single reduced-motion override reach every animation in the build.
+
+## Built-in animations
+
+The registry contains 25 names. Use them as `animate-<name>`:
+
+```html
+<div class="animate-fade-in">Fades in</div>
+<div class="animate-bounce">Bounces</div>
+```
+
+| Group | Names |
+| --- | --- |
+| Fade | `fade-in`, `fade-out`, `fade-up`, `fade-down`, `fade-left`, `fade-right` |
+| Slide and zoom | `slide-in`, `slide-out`, `zoom-in`, `zoom-out`, `scale-up`, `scale-down`, `rotate-in`, `rotate-out` |
+| Attention | `bounce`, `pulse`, `ping`, `spin`, `shake`, `wobble`, `float`, `shimmer` |
+| Effects | `blur-in`, `blur-out`, `flip` |
+
+`animate-none` emits `animation: none`.
+
+Each name has defaults defined by the compiler, for example `bounce` runs for 900 ms with
+`ease-in-out` and repeats infinitely, while `fade-in` runs once for 300 ms.
+
+## Timing controls
+
+| Utility | Declaration | Accepted values |
+| --- | --- | --- |
+| `animate-duration-<n>` | `animation-duration` | bare milliseconds, `150ms`, `1s`, `[150ms]` |
+| `animate-delay-<n>` | `animation-delay` | same |
+| `animate-ease-<name>` | `animation-timing-function` | `linear`, `in`, `out`, `in-out`, `spring` |
+| `animate-iteration-<n>` | `animation-iteration-count` | an integer or `infinite` |
+| `animate-direction-<v>` | `animation-direction` | `normal`, `reverse`, `alternate`, `alternate-reverse` |
+| `animate-fill-<v>` | `animation-fill-mode` | `none`, `forwards`, `backwards`, `both` |
+| `animate-play-<v>` | `animation-play-state` | `running`, `paused` |
+| `animate-composition-<v>` | `animation-composition` | `replace`, `add`, `accumulate` |
+
+```html
+<div class="animate-fade-up animate-duration-500 animate-ease-spring animate-delay-150">
+  Delayed entrance
+</div>
+```
+
+The animation-easing control set is smaller than the transition `ease-*` set. `animate-ease-spring` is
+`cubic-bezier(0.22, 1, 0.36, 1)`.
+
+## Stagger
+
+`animate-stagger` delays the first twelve children by 60 ms each:
+
+```html
+<ul class="animate-stagger">
+  <li class="animate-fade-up">One</li>
+  <li class="animate-fade-up">Two</li>
+  <li class="animate-fade-up">Three</li>
+</ul>
+```
+
+It emits `animation-delay` for `& > :nth-child(1)` through `(12)`. Children beyond the twelfth receive
+no delay from this utility.
+
+## View and scroll timelines
+
+```html
+<section class="animate-fade-in animate-timeline-view">Reveals on scroll into view</section>
+<div class="animate-timeline-scroll">Progresses with scroll position</div>
+```
+
+`animate-timeline-view` emits `animation-timeline: view()` with `animation-range: entry 10% cover 60%`.
+`animate-timeline-scroll` emits `animation-timeline: scroll()`. Both require browser support for
+scroll-driven animations; unsupported browsers run the animation on the default timeline.
+
+## Custom animations
+
+Define keyframes in `flexui.config.json`:
+
+```json
+{
+  "animations": {
+    "slide-fade": {
+      "from": { "opacity": "0", "transform": "translateY(8px)" },
+      "to": { "opacity": "1", "transform": "translateY(0)" },
+      "duration": "250ms",
+      "easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "iterations": "1",
+      "fillMode": "both",
+      "delay": "0ms",
+      "direction": "normal"
+    },
+    "fade-steps": {
+      "frames": {
+        "0%": { "opacity": "0" },
+        "60%": { "opacity": "0.6" },
+        "100%": { "opacity": "1" }
+      }
+    }
+  }
+}
+```
+
+Use `from` and `to`, or `frames` with percentage steps. Keyframes are emitted once, named
+`fui-<name>`, and deduplicated across the build. Defaults for omitted fields are 300 ms,
+`cubic-bezier(0.22, 1, 0.36, 1)`, one iteration, `both` fill, normal direction and zero delay.
+
+## Reduced motion
+
+`reducedMotion` defaults to `safe`. When the build contains animations, safe mode emits:
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --flexui-animation-duration: 1ms;
+    --flexui-animation-delay: 0ms;
+    --flexui-animation-iteration: 1;
+  }
+}
+```
+
+Every animation utility reads those properties, so this collapses all of them to a single frame. Set
+`"reducedMotion": "off"` to omit the block and handle preferences yourself.

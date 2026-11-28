@@ -1,0 +1,72 @@
+---
+title: Overview
+description: "What FlexUI 2.0.1 includes, how the packages fit together, and where to start reading."
+order: 1
+---
+
+FlexUI is a utility-first CSS compiler written in Go. It scans your sources, resolves the utility
+and component classes they use, and writes one stylesheet in a fixed order. The compiler ships as
+precompiled binaries behind an npm package, so a project does not need a Go toolchain to use it.
+
+This documentation describes version 2.0.1.
+
+## What is in the box
+
+| Piece | Package | Responsibility |
+| --- | --- | --- |
+| Installer | `flexui-v2` | Installs the compiler plus the binary for the current OS and CPU, and provides the `flexui` command |
+| Compiler | `flexui-compiler` | The CLI, the binary resolver and a typed programmatic API |
+| Platform binary | `flexui-cli-windows-x64`, `flexui-cli-linux-arm64`, and four more | The Go compiler for one platform |
+| Runtime | `flexui-runtime` | Optional ESM package for dialogs, drawers, menus, popovers, tabs, toasts, command palettes, focus and theme switching |
+| Framework helpers | `flexui-react`, `flexui-vue`, `flexui-svelte` | Bind runtime controllers to component lifecycles |
+| Bundler plugin | `flexui-vite` | Runs the compiler in Vite dev and build |
+
+`flexui-v2` depends on `flexui-compiler` and lists the six platform packages as optional
+dependencies. npm picks the one that matches the machine, so a single install covers Windows, Linux
+and macOS on x64 and ARM64.
+
+## A first build
+
+```bash
+npm install --save-dev flexui-v2
+npx flexui init
+npx flexui build
+```
+
+`init` writes `flexui.config.json` and `src/styles.css`. The config points at your source files; the
+stylesheet lists the directives FlexUI replaces:
+
+```css
+@flexui base;
+@flexui utilities;
+```
+
+The build writes `dist/flexui.css` unless the config or `--output` says otherwise. Nothing else runs
+at page load: the output is static CSS.
+
+## How the pieces relate
+
+- Utilities are resolved from a registry and emitted once per class.
+- Component classes such as `fui-btn` belong to a separate cascade layer and use the same tokens.
+- Design tokens are emitted as CSS custom properties, which is what makes theme switching possible
+  without rebuilding.
+- The runtime adds behaviour on top of native elements. Styling never depends on it.
+
+## Scope
+
+FlexUI 2.0.1 implements the compiler pipeline, the utility and variant engines, the theme and
+animation engines, a component layer with user-defined components, incremental builds, the optional
+runtime and the framework helpers listed above.
+
+It does not include a JavaScript configuration format, a plugin API, an editor extension or a
+component marketplace. Its ecosystem is small, and no cross-framework benchmark has been published.
+The [comparison page](/comparisons) states those gaps directly.
+
+## Where to go next
+
+- [What is FlexUI?](/docs/introduction/what-is-flexui) explains the model and what it is not.
+- [Quick start](/docs/introduction/quick-start) goes from install to a compiled page.
+- [Core concepts](/docs/introduction/core-concepts) defines the terms used throughout these pages.
+- [Architecture](/docs/introduction/architecture) follows a build through the pipeline.
+- [Installation](/docs/getting-started/installation) covers global installs, package managers and
+  platform packages.

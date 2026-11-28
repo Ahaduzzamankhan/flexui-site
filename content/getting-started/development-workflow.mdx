@@ -1,0 +1,130 @@
+---
+title: Development workflow
+description: "Watch mode, inspecting rules, cache behaviour, and running FlexUI beside a framework dev server."
+order: 6
+---
+
+FlexUI has no dev server of its own. During development you either run `watch` beside your existing
+server or let the Vite plugin start the watcher for you.
+
+## Watch mode
+
+```bash
+npx flexui watch
+```
+
+```
+flexui 2.0.1
+  dist/flexui.css
+  42 files -> 318 candidates -> 297 rules -> 21.4 kB
+  38ms
+watching for changes (ctrl+c to stop)
+```
+
+The watcher polls the scanned file set every 250 ms, debounces writes for 80 ms, and rebuilds when a
+file's contents change. It re-scans the content globs every two seconds, so a newly created file is
+picked up without a restart.
+
+Two things are not watched:
+
+- `flexui.config.json` and the entry stylesheet. Restart `watch` after editing either.
+- Files outside the `content` set.
+
+Watch mode reads file metadata on a timer (250 ms in 2.0.1), so network filesystems may report
+changes late.
+
+## Inspecting rules
+
+```bash
+npx flexui inspect
+```
+
+It prints every resolved rule in emission order and then a summary:
+
+```
+.p-4 { padding: 1rem; }
+@media (min-width: 768px) .md\:flex { display: flex; }
+
+2 rules from 18 candidates across 1 files
+```
+
+Use it to answer three questions quickly:
+
+1. Did the scanner find the file?
+2. Did the candidate parse into the utility you expected?
+3. Which variants wrapped the rule?
+
+`inspect` bypasses the cache, so it always reflects the current files.
+
+## Caches
+
+A build writes two things under `.flexui/`:
+
+- `cache/<key>.css` with a metadata sidecar — the finished stylesheet for one exact input set.
+- `manifest.json` — per-file size, modification time, content hash and extracted candidates.
+
+An unchanged file is not read again; a whole-build cache hit skips scanning work entirely. Reported
+statistics come from the metadata, so they remain accurate on a hit.
+
+To force a full read:
+
+```bash
+npx flexui build --no-cache
+```
+
+To delete both caches:
+
+```bash
+npx flexui clean
+```
+
+## Working with Vite
+
+```bash
+npm install -D flexui-vite
+```
+
+```ts
+// vite.config.ts
+import { defineConfig } from "vite";
+import { flexui } from "flexui-vite";
+
+export default defineConfig({
+  plugins: [flexui()],
+});
+```
+
+During `vite dev`, the plugin starts `flexui watch` and forwards compiler output to the Vite logger.
+During `vite build`, it compiles once before the bundle is written. A compiler failure becomes a Vite
+error carrying the compiler's diagnostic.
+
+## Working without a bundler
+
+Two terminals are enough:
+
+```bash
+npx flexui watch
+npx serve .
+```
+
+Link `dist/flexui.css` from the page and reload the browser after a rebuild. FlexUI does not inject
+styles into the page, so a full reload is the expected workflow outside Vite.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | Build or configuration failure |
+| `2` | Usage error |
+
+A watch process keeps running after a failed build and retries on the next change. Scripts that need
+a failing exit code should use `build`, not `watch`.
+
+## A typical loop
+
+1. Add or change markup.
+2. `watch` rebuilds and prints the new rule count.
+3. If a class has no effect, run `inspect` and search for it.
+4. If it is missing from `inspect`, the candidate did not resolve: check spelling, the variant, or
+   whether the file is inside `content`.

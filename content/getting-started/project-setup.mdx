@@ -1,0 +1,135 @@
+---
+title: Project setup
+description: "Configure content globs, the entry stylesheet and the output path for a real project."
+order: 3
+---
+
+`npx flexui init` creates two files. Most setup work is deciding what the compiler should scan and
+where the stylesheet should go.
+
+## The two files
+
+`flexui.config.json`:
+
+```json
+{
+  "content": [
+    "./index.html",
+    "./src/**/*.{html,js,jsx,ts,tsx,vue,svelte,astro}"
+  ],
+  "output": "dist/flexui.css",
+  "minify": false,
+  "safelist": []
+}
+```
+
+`src/styles.css`:
+
+```css
+@flexui base;
+@flexui utilities;
+```
+
+The entry stylesheet is optional. Without it, FlexUI emits preflight and utilities using the config's
+`base` setting. With it, the directives decide which layers to generate, and any other CSS in the file
+is copied after the generated layers.
+
+## Content globs
+
+`content` accepts globs and directories. Patterns support `**`, `*`, `?` and brace alternation. The
+scanner understands these file types out of the box:
+
+```
+html htm md mdx js jsx mjs cjs ts tsx mts cts vue svelte astro
+php twig hbs erb ejs njk liquid pug gohtml gotmpl
+```
+
+Typical configurations:
+
+```json
+{ "content": ["./index.html", "./src/**/*.{js,ts}"] }
+```
+
+```json
+{ "content": ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"] }
+```
+
+```json
+{ "content": ["./src/**/*.vue", "./src/**/*.ts"] }
+```
+
+```json
+{ "content": ["./src/**/*.svelte", "./src/**/*.html"] }
+```
+
+Scanning the whole project with `./**/*` also works, but it reads files you do not need to scan.
+Prefer the narrowest set that covers your markup.
+
+<Callout tone="note" title="Classes must be literal">
+  The scanner finds classes in markup and in string literals. A class assembled at runtime, such as
+  `"p-" + size`, cannot be discovered. Add those classes to `safelist` instead.
+</Callout>
+
+## Output
+
+`output` is relative to the project root and defaults to `dist/flexui.css`. Parent directories are
+created. `--output` overrides it for one run.
+
+Link the stylesheet from your entry HTML:
+
+```html
+<link rel="stylesheet" href="/dist/flexui.css" />
+```
+
+In a Vite project, import it from the application entry instead:
+
+```ts
+import "./dist/flexui.css";
+```
+
+## Ignoring generated files
+
+Add the output path and the cache directory to `.gitignore` unless your deployment expects the
+stylesheet to be committed:
+
+```
+.flexui/
+dist/flexui.css
+```
+
+If the stylesheet is generated during deployment, it does not need to be in version control.
+
+## Directory layout
+
+A small project can look like this:
+
+```
+flexui.config.json
+src/
+  styles.css
+  index.html
+  app.ts
+dist/
+  flexui.css
+```
+
+Larger projects usually keep the config at the repository root and point `content` at the directories
+that contain markup.
+
+## Choosing an entry stylesheet
+
+Use an entry stylesheet when you need any of the following:
+
+- Extra CSS that should be appended after the generated layers.
+- Explicit control over whether preflight is emitted.
+- `@font-face` rules or other global CSS kept in one file.
+
+Otherwise the config alone is enough, and `--input` can be omitted.
+
+## Framework projects
+
+- **Vite** — install `flexui-vite` and add the plugin. It passes the project root automatically.
+- **Astro, Vue, Svelte, plain HTML** — run the CLI before the framework build, or in watch mode
+  during development.
+- **Server-rendered templates** — point `content` at the template directory. The scanner reads
+  `.gohtml`, `.twig`, `.erb`, `.ejs`, `.njk`, `.liquid`, `.pug` and `.hbs` files.

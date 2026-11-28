@@ -1,0 +1,118 @@
+---
+title: Vue
+description: "useDialog, useDropdown, usePopover, useTabs and useTheme for Vue 3."
+order: 6
+---
+
+`flexui-vue` exposes Vue 3 composables around the runtime controllers. They bind on mount, dispose on
+before-unmount and mirror controller state into refs.
+
+```bash
+npm install flexui-runtime flexui-vue
+```
+
+`vue` is a peer dependency, version 3.
+
+## useDialog
+
+```ts
+function useDialog(options?: DialogOptions): {
+  element: Ref<HTMLDialogElement | null>;
+  controller: ShallowRef<Dialog | null>;
+  isOpen: Ref<boolean>;
+  open(): void;
+  close(reason?: string): void;
+};
+```
+
+```vue
+<script setup lang="ts">
+import { useDialog } from "flexui-vue";
+const invite = useDialog({ closeOnBackdrop: true });
+</script>
+
+<template>
+  <button class="fui-btn fui-btn--primary" @click="invite.open()">Invite</button>
+  <dialog :ref="invite.element" class="fui-dialog" data-fui-dialog>
+    <div class="fui-dialog-body">…</div>
+  </dialog>
+</template>
+```
+
+`element` is the template ref; bind it with `:ref`. `controller` is a shallow ref to the underlying
+`Dialog`, or `null` before mount.
+
+## useDropdown
+
+```ts
+function useDropdown(menu: HTMLElement | null, options?: DropdownOptions): {
+  trigger: Ref<HTMLElement | null>;
+  controller: ShallowRef<Dropdown | null>;
+  isOpen: Ref<boolean>;
+  open(focus?: "first" | "last" | "none"): void;
+  close(restoreFocus?: boolean): void;
+  toggle(): void;
+};
+```
+
+Unlike the React and Svelte helpers, `menu` is an element, not a selector. Pass a template ref:
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import { useDropdown } from "flexui-vue";
+
+const menuElement = ref<HTMLElement | null>(null);
+const menu = useDropdown(menuElement.value);
+</script>
+```
+
+Because the composable reads `menu` when it runs on mount, a template ref that is still `null` at that
+point results in no binding. Use `useDropdown` with a ref that is populated during the same render, or
+bind with `bindDropdown` after mount.
+
+## usePopover
+
+```ts
+function usePopover(panel: HTMLElement | null, options?: PopoverOptions): {
+  trigger: Ref<HTMLElement | null>;
+  controller: ShallowRef<PopoverController | null>;
+  isOpen: Ref<boolean>;
+  open(): void;
+  close(): void;
+  toggle(): void;
+};
+```
+
+## useTabs
+
+```ts
+function useTabs(): {
+  element: Ref<HTMLElement | null>;
+  controller: ShallowRef<Tabs | null>;
+  activeIndex: Ref<number>;
+  activate(index: number, focus?: boolean): void;
+};
+```
+
+`element` goes on the `[data-fui-tabs]` container. `activeIndex` starts at the controller's active
+index and updates from `fui:tabchange`.
+
+## useTheme
+
+```ts
+function useTheme(): {
+  mode: Ref<ThemeMode>;
+  resolved: Ref<ResolvedTheme>;
+  setMode(mode: ThemeMode): void;
+  toggle(): void;
+};
+```
+
+Subscribes to `fui:themechange` on mount and unsubscribes before unmount.
+
+## Related
+
+- [Runtime API](/docs/api/runtime)
+- [Integrations](/docs/core/integrations)
+

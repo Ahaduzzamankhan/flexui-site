@@ -1,0 +1,74 @@
+---
+title: Design philosophy
+description: "The constraints FlexUI is built around, and what they cost in practice."
+order: 6
+---
+
+FlexUI is shaped by a small number of decisions. They explain most of its behaviour, including the
+parts that are inconvenient.
+
+## One place produces CSS
+
+Parsing and resolution build data structures. The generator is the only code that writes CSS text.
+This keeps escaping, formatting and minification in one implementation, and it means a rule can be
+sorted or deduplicated without string manipulation.
+
+The cost is indirection: adding a utility means describing declarations, not appending a string.
+
+## Output order is a total order
+
+Every rule carries a utility order and a variant rank. The generator sorts by a complete key, so the
+cascade cannot depend on file order, directory order or which class appeared first. Two builds of
+the same input produce identical bytes.
+
+This is why FlexUI can publish a deterministic-output guarantee while most tools only promise that
+the output is correct. It is also why the sort key is documented in
+[Architecture](/docs/introduction/architecture#determinism): changing it would change stylesheets.
+
+## Tokens, not literals
+
+Scales are emitted as CSS custom properties, and utilities reference those properties. Overriding a
+token changes every utility and component that reads it, and a theme switch becomes a class toggle
+rather than a rebuild.
+
+Arbitrary values remain available for the cases a scale cannot express. They are an escape hatch, not
+the default.
+
+## Configuration is data
+
+`flexui.config.json` is JSON. Unknown fields are rejected, values are validated when the file loads,
+and custom components are checked before generation starts. A mistake produces a build error naming
+the file, not a missing class discovered in the browser.
+
+The cost is real: JSON cannot compute values or load code. Projects that need programmatic
+configuration cannot express it, and there is no plugin API to work around that.
+
+## Progressive enhancement
+
+Component markup works without JavaScript. Dialogs are native `<dialog>` elements, popovers use the
+popover API, menus are lists of buttons and tabs use standard ARIA attributes. The runtime adds
+keyboard behaviour, focus restoration and state synchronisation on top; it does not replace the
+markup with framework-owned widgets.
+
+This keeps the CSS-only path viable and means a runtime failure degrades interaction rather than
+layout.
+
+## No unverified claims
+
+The repository publishes measurements for its own pipeline and states that no cross-framework
+benchmark exists. The documentation follows the same rule: a feature is documented when it is
+implemented, and its behaviour is described plainly.
+
+That is also why the [comparison page](/comparisons) marks competitor behaviour as not verified
+rather than filling every cell.
+
+## Principles and their consequences
+
+| Principle | What follows |
+| --- | --- |
+| One CSS writer | Rules are data; formatting changes are centralised |
+| Total order | Stable diffs; class order in markup does not matter |
+| Tokens as custom properties | Theme changes without a rebuild; runtime theme switching works |
+| Strict JSON config | Typos fail the build; no computed configuration |
+| Progressive enhancement | Markup works without the runtime; behaviour requires it |
+| Native compiler | Fast startup and one implementation; six platform binaries to publish |

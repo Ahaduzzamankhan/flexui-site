@@ -1,0 +1,129 @@
+---
+title: Configuration
+description: "The config file fields that affect a normal build, how flags interact with them, and two working examples."
+order: 5
+---
+
+FlexUI reads `flexui.config.json` — or `flexui.json` — from the project directory unless `--config`
+points elsewhere. The full schema is in the [configuration reference](/docs/api/configuration); this
+page covers the fields most projects set.
+
+## Minimal config
+
+```json
+{
+  "content": ["./index.html", "./src/**/*.{js,ts}"],
+  "output": "dist/flexui.css"
+}
+```
+
+Every other field has a default. `content` falls back to a broad glob over the project, `output` to
+`dist/flexui.css`, and preflight is enabled.
+
+## Fields
+
+| Field | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `content` | string array | a project-wide glob | Files and directories to scan |
+| `output` | string | `dist/flexui.css` | Stylesheet path, relative to the project root |
+| `input` | string | none | Entry CSS containing `@flexui` directives |
+| `minify` | boolean | `false` | Compact output |
+| `safelist` | string array | `[]` | Classes emitted even when unused |
+| `base` | boolean | `true` | Emit the preflight reset |
+| `darkMode` | `"class"`, `"media"`, `"both"` | `"class"` | How `dark:` variants and dark tokens apply |
+| `reducedMotion` | `"safe"`, `"off"` | `"safe"` | Neutralise animation durations under reduced-motion |
+
+The remaining fields — `theme`, `variants`, `animations`, `fonts`, `components` — are extension
+points documented separately.
+
+## A configured project
+
+```json
+{
+  "content": ["./app/**/*.{ts,tsx}", "./content/**/*.mdx"],
+  "input": "styles/main.css",
+  "output": "styles/generated.css",
+  "minify": true,
+  "safelist": ["dark:bg-slate-950", "is-open"],
+  "base": true,
+  "darkMode": "class",
+  "reducedMotion": "safe",
+  "theme": {
+    "colors": {
+      "brand": "#2563eb"
+    },
+    "radius": {
+      "card": "0.875rem"
+    },
+    "semanticLight": {
+      "accent": "#2563eb"
+    },
+    "semanticDark": {
+      "accent": "#8ab4ff"
+    }
+  }
+}
+```
+
+With that config, `bg-brand` and `rounded-card` become available, and components read the overridden
+accent token.
+
+## Flags and precedence
+
+Command-line flags override config values only when the flag is actually passed. A flag's default is
+never written over a config value:
+
+```bash
+npx flexui build --minify       # minify for this run only
+npx flexui build --content "./src/**/*.tsx"
+npx flexui build --output /tmp/test.css
+```
+
+`--safelist` is additive: classes passed on the command line are appended to the config list rather
+than replacing it. `--content` replaces the list for that run.
+
+## Directives
+
+The entry stylesheet controls generated layers:
+
+```css
+@flexui base;        /* preflight reset */
+@flexui utilities;   /* resolved utilities */
+```
+
+Any other `@flexui` directive is an error that names the file. Directives are removed from the
+output; the rest of the file is appended verbatim after the generated layers. Component and theme
+layers are emitted when their content is used, not through a separate directive.
+
+## Strictness
+
+Unknown fields are rejected:
+
+```json
+{ "contnet": ["./src"] }
+```
+
+```
+flexui: build failed: parse config flexui.config.json: json: unknown field "contnet"
+```
+
+A UTF-8 BOM is tolerated. JSON does not support comments, so keep annotations out of the file.
+
+## Environment differences
+
+The config has no environment syntax. Use separate files and pass `--config`:
+
+```bash
+npx flexui build --config flexui.production.json
+```
+
+Or let a bundler plugin pass its own options, which is how `flexui-vite` handles per-mode settings.
+
+## What to check after editing
+
+```bash
+npx flexui inspect
+```
+
+`inspect` loads the config, scans the content set and prints resolved rules without writing anything.
+A config mistake surfaces there rather than in a browser.

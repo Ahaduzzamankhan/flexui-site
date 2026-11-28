@@ -1,0 +1,129 @@
+---
+title: Quick start
+description: "Install FlexUI, create a project, compile a stylesheet, and verify the result."
+order: 7
+---
+
+This walkthrough goes from an empty project to a compiled stylesheet with one utility and one
+component class.
+
+## 1. Install
+
+```bash
+npm install --save-dev flexui-v2
+```
+
+The installer brings in the compiler and the binary for your OS and CPU. Node.js 18 or newer is
+required.
+
+## 2. Create the project files
+
+```bash
+npx flexui init
+```
+
+```
+  created flexui.config.json
+  created src/styles.css
+
+Next steps:
+  1. link the stylesheet in your HTML: <link rel="stylesheet" href="dist/flexui.css">
+  2. run: npx flexui build
+```
+
+`flexui.config.json` contains the default content globs and output path:
+
+```json
+{
+  "content": [
+    "./index.html",
+    "./src/**/*.{html,js,jsx,ts,tsx,vue,svelte,astro}"
+  ],
+  "output": "dist/flexui.css",
+  "minify": false,
+  "safelist": []
+}
+```
+
+`src/styles.css` lists the directives FlexUI replaces:
+
+```css
+@flexui base;
+@flexui utilities;
+```
+
+## 3. Write markup
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="dist/flexui.css" />
+    <title>First FlexUI page</title>
+  </head>
+  <body class="bg-white text-slate-800">
+    <main class="mx-auto max-w-3xl px-6 py-16">
+      <h1 class="type-display text-balance">Ship interfaces, not stylesheets.</h1>
+      <p class="mt-4 text-lg leading-relaxed text-slate-600">
+        Utilities resolve at build time and are emitted once.
+      </p>
+      <button class="fui-btn fui-btn--primary mt-8">Get started</button>
+    </main>
+  </body>
+</html>
+```
+
+## 4. Build
+
+```bash
+npx flexui build
+```
+
+```
+flexui 2.0.1
+  dist/flexui.css
+  1 files -> 18 candidates -> 16 rules -> 9.2 kB
+  21ms
+```
+
+The stylesheet contains the preflight reset, the theme token block and only the utilities the page
+uses. Nothing is generated for classes that appear nowhere in the scanned files.
+
+## 5. Work with it
+
+```bash
+npx flexui watch        # rebuild when a scanned file changes
+npx flexui inspect      # print resolved rules, write nothing
+npx flexui build --minify
+```
+
+`inspect` is the quickest way to understand a rule:
+
+```
+.p-4 { padding: 1rem; }
+@media (min-width: 768px) .md\:flex { display: flex; }
+```
+
+## 6. Add the runtime, only if you need behaviour
+
+```bash
+npm install flexui-runtime
+```
+
+```ts
+import { init } from "flexui-runtime";
+
+init();
+```
+
+Dialogs, menus, tabs and toasts then gain keyboard behaviour, focus restoration and ARIA state. The
+styling in step 3 works without this package.
+
+## Where to go next
+
+- [Installation](/docs/getting-started/installation) covers global installs and platform packages.
+- [Project setup](/docs/getting-started/project-setup) explains the content globs for common stacks.
+- [First application](/docs/getting-started/first-application) builds a complete page.
+- [CLI reference](/docs/api/cli) lists every command and flag.

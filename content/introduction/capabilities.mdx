@@ -1,0 +1,36 @@
+---
+title: Capabilities
+description: "What FlexUI 2.0.1 implements, feature by feature, with links to the detailed pages."
+order: 4
+---
+
+This page lists implemented functionality only. Each row links to the page that documents it,
+including the limits that apply.
+
+| Area | Implemented | Details |
+| --- | --- | --- |
+| Scanning | Glob matching with `**`, `*`, `?` and `{a,b}`; build-directory pruning; markup and script state machines | [Utilities](/docs/core/utilities) |
+| Utilities | Spacing, layout, flexbox, grid, sizing, position, colour, typography, effects, borders, transforms, interaction, transitions | [Utilities](/docs/core/utilities) |
+| Variants | Breakpoints, state, structural, group/peer, accessibility, dark/light, `data-`, `aria-`, `has-`, `supports-`, arbitrary selectors, container queries | [Variants](/docs/core/variants) |
+| Arbitrary values | Nested bracket values, type hints, arbitrary properties, `!important` | [Styling](/docs/core/styling) |
+| Theme | Token scales as custom properties, semantic roles, config overrides, `class`/`media`/`both` dark mode | [Theme](/docs/core/theme) |
+| Animation | 25 built-in animations, timing controls, stagger, view and scroll timelines, config keyframes | [Animations](/docs/core/animations) |
+| Components | Buttons, badges, cards, stats, forms, navigation, overlays, data display, layout shells | [Components](/docs/core/components) |
+| Custom components | Config-defined base declarations, variants, parts, states and inheritance | [Custom components](/docs/core/custom-components) |
+| Runtime | Dialog, drawer, dropdown, popover, tabs, toast, command palette, focus helpers, theme store | [Runtime API](/docs/api/runtime) |
+| Integrations | Vite plugin, React hooks, Vue composables, Svelte actions | [Integrations](/docs/core/integrations) |
+| CLI | `build`, `watch`, `inspect`, `init`, `clean`, `version` with nine flags | [CLI reference](/docs/api/cli) |
+| Builds | Whole-build cache, incremental manifest, deterministic output, minification | [Performance](/docs/core/performance) |
+| Distribution | Six platform binaries with checksums, a resolver, and a typed Node API | [Compiler API](/docs/api/compiler-api) |
+
+## Not implemented
+
+The following are absent in 2.0.1 and should not be assumed:
+
+- A JavaScript or TypeScript configuration format.
+- A plugin API for third-party utilities or processors.
+- An editor extension, language server or class autocomplete.
+- A file-watcher that subscribes to filesystem events; watch mode polls.
+- Composing filter utilities (`blur-*`, `grayscale-*`) with each other.
+- Cross-framework benchmark results.
+- Integrations for bundlers other than Vite.

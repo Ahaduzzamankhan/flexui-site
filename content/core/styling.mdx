@@ -1,0 +1,119 @@
+---
+title: Styling
+description: "How generated CSS is layered, how to override it, and how escapes, arbitrary values and passthrough CSS behave."
+order: 6
+---
+
+FlexUI's styling model has three layers of authority: generated base, generated utilities and
+components, and your own CSS. The order is deliberate and does not depend on selector specificity.
+
+## Layer order
+
+```css
+@layer flexui.theme, flexui.base, flexui.components, flexui.utilities;
+```
+
+| Layer | Contents |
+| --- | --- |
+| `flexui.theme` | Design tokens as custom properties, plus the dark token block |
+| `flexui.base` | Preflight reset |
+| `flexui.components` | Component classes and user-defined components |
+| `flexui.utilities` | Resolved utilities |
+
+Utilities are declared last, so a utility beats a component class on the same element:
+
+```html
+<button class="fui-btn fui-btn--primary rounded-full px-6">Pill button</button>
+```
+
+`rounded-full` and `px-6` win over the component defaults with no `!important`.
+
+## Author CSS
+
+Anything in the entry stylesheet that is not a `@flexui` directive is appended after the generated
+layers, unlayered:
+
+```css
+@flexui base;
+@flexui utilities;
+
+.hero-glow {
+  background: radial-gradient(circle at 30% 20%, #eef4ff, transparent 60%);
+}
+```
+
+Unlayered CSS wins over layered CSS regardless of specificity, so `.hero-glow` beats a utility that
+sets the same property. That is the intended escape hatch for project-specific styles; it also means
+a broad author rule can silently defeat utilities on the same element.
+
+## Overriding tokens
+
+Most visual changes do not need new rules. Override a token and every consumer follows:
+
+```css
+:root {
+  --flexui-accent: oklch(0.62 0.19 265);
+  --flexui-radius-lg: 0.75rem;
+}
+```
+
+Components and utilities both read these properties. The `theme` config block is the build-time
+equivalent; see [Theme](/docs/core/theme).
+
+## Escaping in selectors
+
+Class names containing punctuation are escaped in the stylesheet:
+
+```css
+.md\:flex { display: flex; }
+.bg-slate-900\/70 { background-color: …; }
+.\32 xl\:grid-cols-4 { grid-template-columns: …; }
+```
+
+A leading digit uses a hexadecimal escape, as required by the CSS syntax specification. This matters
+if you query the stylesheet from JavaScript or write tests against selectors.
+
+## Arbitrary values
+
+Brackets replace a scale token:
+
+```html
+<div class="w-[350px] h-[calc(100vh-80px)] bg-[#121212] text-[clamp(2rem,5vw,5rem)]"></div>
+```
+
+Rules:
+
+- Underscores become spaces: `grid-cols-[250px_1fr]`.
+- Escape an underscore with `\_` to keep it literal.
+- A type hint resolves ambiguity: `text-[length:12px]` versus `text-[color:oklch(0.6_0.2_250)]`.
+- Brackets nest; the parser tracks depth, so `calc()` and `var()` inside values work.
+
+Arbitrary properties skip the registry:
+
+```html
+<div class="[mask-type:luminance] [--gutter:2rem]">…</div>
+```
+
+## `!important`
+
+Both `!p-4` and `p-4!` are accepted. Use it when integrating with third-party CSS that sets a property
+with higher-priority unlayered rules, not as a default override mechanism.
+
+## Inline styles and CSS variables
+
+Utilities set properties, not inline styles, so an `style` attribute still wins:
+
+```html
+<div class="bg-slate-900" style="background-color: #111">…</div>
+```
+
+Custom properties set through utilities, such as `--flexui-tx`, compose with the transform
+declarations that read them. Overriding one of those properties on an ancestor changes every
+descendant that reads it.
+
+## What not to expect
+
+- No CSS modules, scoped styles or CSS-in-JS integration.
+- No source maps for the generated stylesheet.
+- No automatic vendor prefixing. The utilities target current browsers.
+- No purge step at deploy time; unused classes were never emitted.

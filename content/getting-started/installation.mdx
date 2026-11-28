@@ -1,0 +1,143 @@
+---
+title: Installation
+description: "Install FlexUI with npm, pnpm, yarn or bun, globally or per project, and verify the binary."
+order: 1
+---
+
+FlexUI installs through npm. The compiler is a native binary; npm selects the package for your
+platform, so there is no build step at install time and no install script.
+
+## Per project
+
+```bash
+npm install --save-dev flexui-v2
+```
+
+With a project install, run the CLI through npx:
+
+```bash
+npx flexui init
+npx flexui build
+```
+
+Equivalent commands for other package managers:
+
+```bash
+pnpm add -D flexui-v2
+yarn add -D flexui-v2
+bun add -d flexui-v2
+```
+
+## Globally
+
+```bash
+npm install -g flexui-v2
+```
+
+A global install puts the `flexui` executable on your PATH. Use it without `npx`:
+
+```bash
+flexui init
+flexui build
+```
+
+On Windows the global install creates `flexui.cmd` and `flexui.ps1` alongside `flexui` in npm's
+global directory.
+
+## What gets installed
+
+| Package | Role |
+| --- | --- |
+| `flexui-v2` | The installer and the `flexui` launcher |
+| `flexui-compiler` | CLI, binary resolver and TypeScript API |
+| `flexui-cli-<platform>-<arch>` | The native binary for one platform |
+
+`flexui-v2` lists all six platform packages as optional dependencies. npm installs only the one whose
+`os` and `cpu` fields match the current machine:
+
+| Platform | Package | Binary |
+| --- | --- | --- |
+| Windows x64 | `flexui-cli-windows-x64` | `flexui.exe` |
+| Windows ARM64 | `flexui-cli-windows-arm64` | `flexui.exe` |
+| Linux x64 | `flexui-cli-linux-x64` | `flexui` |
+| Linux ARM64 | `flexui-cli-linux-arm64` | `flexui` |
+| macOS x64 | `flexui-cli-darwin-x64` | `flexui` |
+| macOS ARM64 | `flexui-cli-darwin-arm64` | `flexui` |
+
+## Installing the compiler directly
+
+The umbrella package is a convenience. The compiler works on its own:
+
+```bash
+npm install --save-dev flexui-compiler
+```
+
+This installs the same platform package and provides the same `flexui` binary. Use it when you want
+one less package in the tree. The command is still `npx flexui`.
+
+## Verify
+
+```bash
+npx flexui version
+```
+
+```
+flexui 2.0.1 (windows/amd64)
+```
+
+Then confirm the compiler can see your project:
+
+```bash
+npx flexui inspect
+```
+
+`inspect` prints the rules a build would emit and writes no file. If it prints rules, the binary, the
+config and the content globs are connected.
+
+## Binary resolution
+
+The wrapper looks for a binary in this order:
+
+1. `FLEXUI_BINARY`, if set.
+2. The platform package resolved from `flexui-compiler`.
+3. A nested `flexui-cli-<platform>-<arch>` directory one level above the compiler.
+4. A vendored `binaries/<platform>-<arch>/` directory inside the compiler package.
+
+If none exists, the error names the platform and the packages it looked for.
+
+<Callout tone="warning" title="Optional dependencies disabled">
+  Some CI setups or package managers disable optional dependencies. If `flexui version` reports that
+  it cannot find the compiler binary, install the platform package explicitly:
+
+  ```bash
+  npm install flexui-cli-linux-x64
+  ```
+
+  The package name for your platform is in the table above.
+</Callout>
+
+## Updating
+
+```bash
+npm install --save-dev flexui-v2@latest
+```
+
+`latest` is the stable line. Prereleases are published under the `alpha` dist-tag:
+
+```bash
+npm install flexui-v2@alpha
+```
+
+Version numbers are synchronised across all packages, so the installer, compiler and platform binary
+always match.
+
+## Pinning a binary manually
+
+`FLEXUI_BINARY` points the wrapper at any FlexUI executable. This is useful in CI when you build the
+compiler from source:
+
+```bash
+FLEXUI_BINARY=./bin/flexui npx flexui build
+```
+
+The override skips checksum verification, since the file is not a published artifact.

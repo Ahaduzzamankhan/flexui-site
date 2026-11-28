@@ -1,0 +1,106 @@
+---
+title: Production builds
+description: "Minified output, build ordering in CI, deterministic verification, and what to ship."
+order: 7
+---
+
+A production build is the same pipeline with minification enabled. There is no separate compiler mode
+and no environment-specific branch in the stylesheet.
+
+## Command
+
+```bash
+npx flexui build --minify
+```
+
+```
+flexui 2.0.1
+  dist/flexui.css
+  214 files -> 1,842 candidates -> 1,306 rules -> 64.8 kB
+  121ms
+```
+
+`--minify` removes whitespace and redundant declarations. The rule set, order and selectors are
+unchanged, so a minified build and a readable build describe the same cascade.
+
+Keep an unminified build for review if you want stylesheet diffs to be readable; the ordering
+guarantee makes those diffs meaningful.
+
+## Build ordering
+
+The stylesheet must exist before the HTML that links it is served.
+
+**With Vite:** the plugin compiles in `buildStart`, before the bundle is written. No extra step is
+needed.
+
+**Without a bundler:** run FlexUI first in the build script.
+
+```json
+{
+  "scripts": {
+    "build": "flexui build --minify && node build.js"
+  }
+}
+```
+
+**With server templates:** run it before the template step, or as a separate CI job that uploads the
+stylesheet as an artifact.
+
+## In CI
+
+Two properties make CI straightforward:
+
+1. The compiler is a published binary for the runner's platform; there is no compile step.
+2. Output is deterministic, so an unchanged input produces byte-identical CSS.
+
+A minimal job:
+
+```yaml
+- run: npm ci
+- run: npx flexui build --minify
+- run: test -s dist/flexui.css
+```
+
+`npm ci` respects the lockfile. If your runner disables optional dependencies, install the platform
+package explicitly — see [Installation](/docs/getting-started/installation#binary-resolution).
+
+For a reproducible comparison between two commits, build both with `--no-cache` and diff the
+stylesheets. A difference means the scanned content, the config or the compiler version changed.
+
+## What to deploy
+
+Ship the generated stylesheet with the rest of your static assets. Do not ship:
+
+- `.flexui/` — build cache, meaningless on a server.
+- The compiler or its platform package, unless the runtime is deployed too.
+
+If the stylesheet is generated during deployment, it does not need to be committed. If the
+deployment environment cannot run the compiler, commit the generated file and rebuild it when content
+changes.
+
+## Verifying a release
+
+```bash
+npx flexui version          # compiler and platform
+npx flexui inspect | tail -1  # rule and file counts
+```
+
+Then load the deployed page and confirm one utility that only exists on a rarely visited route. A
+missing rule usually means that route's source file is outside `content`, not that minification broke
+it.
+
+## Size expectations
+
+The stylesheet grows with the number of distinct classes used, not with the number of files. Adding a
+page that reuses existing classes adds no rules. Adding a new spacing value or colour adds one rule
+plus its variants.
+
+The build reports the byte count, so measure the result for your project rather than relying on a
+general figure. No published size comparison with other frameworks exists.
+
+## Caching the output
+
+The generated file is stable for a given input. If you serve it with a long cache lifetime, change the
+URL when it changes — for example by including a content hash in the filename during deployment. The
+stylesheet itself carries a banner comment with the compiler version, which helps when debugging a
+stale asset.

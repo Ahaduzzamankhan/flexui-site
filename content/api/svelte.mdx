@@ -1,0 +1,91 @@
+---
+title: Svelte
+description: "dialog, dropdown, popover and tabs actions for Svelte 4 and 5."
+order: 7
+---
+
+`flexui-svelte` ships Svelte actions that bind runtime controllers to elements. The package imports
+nothing from Svelte, so it works in Svelte 4 and 5 without a build step.
+
+```bash
+npm install flexui-runtime flexui-svelte
+```
+
+## dialog
+
+```ts
+function dialog(node: HTMLDialogElement, options?: DialogOptions): Action<DialogOptions>;
+```
+
+```svelte
+<script>
+  import { dialog } from "flexui-svelte";
+</script>
+
+<dialog class="fui-dialog" use:dialog={{ closeOnBackdrop: true }}>…</dialog>
+```
+
+The action calls `bindDialog` immediately and disposes it on destroy.
+
+## dropdown
+
+```ts
+function dropdown(
+  node: HTMLElement,
+  menu: string | HTMLElement | null,
+  options?: DropdownOptions,
+): Action<string | HTMLElement | null>;
+```
+
+`menu` accepts an id with or without `#`, or an element. A missing target produces an inert action
+instead of an error.
+
+```svelte
+<button class="fui-btn" use:dropdown={"#account-menu"}>Account</button>
+```
+
+## popover
+
+```ts
+function popover(
+  node: HTMLElement,
+  panel: string | HTMLElement | null,
+  options?: PopoverOptions,
+): Action<string | HTMLElement | null>;
+```
+
+## tabs
+
+```ts
+function tabs(node: HTMLElement): Action<undefined>;
+```
+
+```svelte
+<div class="fui-tabs" data-fui-tabs use:tabs>…</div>
+```
+
+## Action lifecycle
+
+| Phase | Behaviour |
+| --- | --- |
+| Run | Resolves the target and binds the controller |
+| Update | Not implemented; parameters are read once |
+| Destroy | Disposes the controller and its listeners |
+
+The actions return only `destroy`. Options are read when the element mounts; when they must change
+at runtime, call `bindDialog`, `bindDropdown` or `bindTabs` directly.
+
+## Direct controller access
+
+The package re-exports the underlying binders and their option types:
+
+```ts
+import { bindDialog, bindTabs, type DialogOptions } from "flexui-svelte";
+```
+
+Use them when you need a controller reference for imperative calls.
+
+## Related
+
+- [Runtime API](/docs/api/runtime)
+- [Integrations](/docs/core/integrations)

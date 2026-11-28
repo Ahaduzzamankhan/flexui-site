@@ -1,0 +1,132 @@
+---
+title: React
+description: "useDialog, useDropdown, usePopover, useTabs and useTheme, with lifecycle behaviour and defaults."
+order: 5
+---
+
+`flexui-react` binds runtime controllers to React component lifecycles. It does not render markup; you
+still write the `<dialog>`, menu or tablist elements.
+
+```bash
+npm install flexui-runtime flexui-react
+```
+
+`react` is a peer dependency. React 18 or newer is required.
+
+## useDialog
+
+```tsx
+function useDialog(options?: DialogOptions): {
+  ref: RefObject<HTMLDialogElement | null>;
+  open(): void;
+  close(reason?: string): void;
+  isOpen: boolean;
+};
+```
+
+Binds on mount and disposes on unmount. `isOpen` mirrors `fui:open` and `fui:close`, so a dialog
+closed with Escape re-renders.
+
+```tsx
+export function Invite() {
+  const dialog = useDialog({ closeOnBackdrop: true });
+
+  return (
+    <>
+      <button className="fui-btn fui-btn--primary" onClick={dialog.open}>
+        Invite
+      </button>
+      <dialog ref={dialog.ref} className="fui-dialog" data-fui-dialog>
+        <div className="fui-dialog-body">…</div>
+      </dialog>
+    </>
+  );
+}
+```
+
+| Detail | Behaviour |
+| --- | --- |
+| Options | Read when the dialog is first bound |
+| `ref` | Attach to the `<dialog>` element |
+| Initial `isOpen` | `false` |
+
+## useDropdown
+
+```tsx
+function useDropdown(
+  menu: string | HTMLElement | null,
+  options?: DropdownOptions,
+): {
+  triggerRef: RefObject<HTMLElement | null>;
+  open(focus?: "first" | "last" | "none"): void;
+  close(restoreFocus?: boolean): void;
+  toggle(): void;
+  isOpen: boolean;
+};
+```
+
+`menu` accepts an id with or without `#`, or an element. The element must exist when the effect runs;
+passing `null` skips binding.
+
+```tsx
+const menu = useDropdown("#account-menu");
+<button ref={menu.triggerRef} className="fui-btn" aria-haspopup="menu">Account</button>
+```
+
+## usePopover
+
+```tsx
+function usePopover(
+  panel: string | HTMLElement | null,
+  options?: PopoverOptions,
+): {
+  triggerRef: RefObject<HTMLElement | null>;
+  open(): void;
+  close(): void;
+  toggle(): void;
+  isOpen: boolean;
+};
+```
+
+`isOpen` follows `fui:popoveropen` and `fui:popoverclose`. `options.offset` defaults to 8 pixels.
+
+## useTabs
+
+```tsx
+function useTabs(): {
+  ref: RefObject<HTMLElement | null>;
+  activeIndex: number;
+  activate(index: number, focus?: boolean): void;
+};
+```
+
+Attach `ref` to the `[data-fui-tabs]` container. `activeIndex` updates from `fui:tabchange`.
+
+## useTheme
+
+```tsx
+function useTheme(): {
+  mode: "light" | "dark" | "system";
+  resolved: "light" | "dark";
+  setMode(mode: ThemeMode): void;
+  toggle(): void;
+};
+```
+
+Reads the shared theme store, so it stays in sync with native theme controls and other hooks.
+
+## Behaviour worth knowing
+
+- Controllers bind in an effect, after React attaches the ref. The first render has no controller, so
+  calling `open()` in a render body does nothing.
+- Options objects are captured when the effect runs. Changing an option value later does not rebind;
+  remount the component or call the controller directly.
+- `useDropdown` and `usePopover` re-run when the target argument changes. `useDialog` and `useTabs`
+  bind once.
+- Every hook disposes its controller on unmount, including listeners and scroll locks.
+
+## Related
+
+- [Runtime API](/docs/api/runtime) for the underlying controllers and events
+- [Integrations](/docs/core/integrations) for a project-level overview
+

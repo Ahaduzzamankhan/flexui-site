@@ -1,0 +1,262 @@
+---
+title: Runtime API
+description: "init, theme, dialog, drawer, dropdown, popover, tabs, toast, command palette and focus helpers, with defaults."
+order: 4
+---
+
+`flexui-runtime` is a zero-dependency ESM package. Import the whole runtime or a single module.
+
+```ts
+import { init } from "flexui-runtime";
+import { toast } from "flexui-runtime/toast";
+```
+
+## init
+
+```ts
+function init(root?: ParentNode, options?: { theme?: ThemeOptions }): () => void;
+```
+
+Binds theme controls, dialogs and drawers, dropdowns, tabs, popovers, command palettes and toasts
+found under `root`.
+
+| Parameter | Default | Notes |
+| --- | --- | --- |
+| `root` | `document` | Any `ParentNode` |
+| `options.theme` | `{}` | Passed to `initTheme` |
+
+Returns a cleanup function. Calling `init` twice is safe but unnecessary; controllers already bound
+are reused.
+
+## Theme
+
+```ts
+type ThemeMode = "light" | "dark" | "system";
+type ResolvedTheme = "light" | "dark";
+
+function getTheme(): ThemeMode;
+function getResolvedTheme(mode?: ThemeMode): ResolvedTheme;
+function setTheme(mode: ThemeMode, options?: {
+  persist?: boolean;
+  storageKey?: string;
+  silent?: boolean;
+}): ThemeMode;
+function toggleTheme(): ThemeMode;
+function nextTheme(mode?: ThemeMode): ThemeMode;
+function applyTheme(mode: ThemeMode, silent?: boolean): ResolvedTheme;
+function initTheme(options?: ThemeOptions): () => void;
+
+interface ThemeOptions {
+  root?: ParentNode;      // default document
+  storageKey?: string;    // default "flexui-theme"
+}
+```
+
+`setTheme` persists to `localStorage` unless `persist: false`. `toggleTheme` cycles light → dark →
+system → light and returns the new mode. `applyTheme` toggles the `dark` class on `<html>`, sets
+`data-fui-theme-mode` and `color-scheme`, and emits `fui:themechange` unless `silent`.
+
+`initTheme` applies the stored mode and binds `[data-fui-theme-set="light|dark|system"]` and
+`[data-fui-theme-toggle]` controls. Calling it does not prevent a flash of the wrong theme; an inline
+script that adds the class before first paint does.
+
+| Limit | Detail |
+| --- | --- |
+| Storage failures | `localStorage` access is wrapped; a blocked store falls back to the default |
+| `darkMode: "media"` builds | A class toggle has no effect because the CSS has no `.dark` selector |
+| Server rendering | These functions read `document`; call them in the browser only |
+
+## Dialogs and drawers
+
+```ts
+interface DialogOptions {
+  closeOnBackdrop?: boolean; // default true
+  restoreFocus?: boolean;    // default true
+  onOpen?: (dialog: HTMLDialogElement) => void;
+  onClose?: (dialog: HTMLDialogElement, reason: string) => void;
+}
+
+class Dialog {
+  readonly element: HTMLDialogElement;
+  readonly isOpen: boolean;
+  open(): void;
+  close(reason?: string): void;  // default reason "programmatic"
+  dispose(): void;
+}
+
+function bindDialog(element: HTMLDialogElement, options?: DialogOptions): Dialog;
+function getDialog(element: HTMLDialogElement): Dialog | undefined;
+function initDialogs(root?: ParentNode): () => void;
+function bindOverlayTriggers(): () => void;
+```
+
+`bindDialog` calls `showModal()` on open, traps focus natively, locks scroll through
+`html[data-fui-overlay-open]`, restores focus on close and emits `fui:open` / `fui:close`.
+
+A drawer is a dialog with `class="fui-drawer"` and `data-fui-drawer`. `data-fui-side="left"` selects
+the edge. `initDrawers` is exported by the drawer module; `initDialogs` binds both because a drawer is
+a `<dialog>`.
+
+| Limit | Detail |
+| --- | --- |
+| Native `<dialog>` required | Without it, no controller binds and the element stays in flow |
+| Nested dialogs | Scroll locking is reference-counted per controller; closing one of two keeps the lock |
+| `close()` on a closed dialog | Dispatches no event |
+
+## Dropdown menus
+
+```ts
+interface DropdownOptions {
+  closeOnSelect?: boolean; // default true
+}
+
+class Dropdown {
+  readonly trigger: HTMLElement;
+  readonly menu: HTMLElement;
+  readonly isOpen: boolean;
+  open(focus?: "first" | "last" | "none"): void;  // default "first"
+  close(restoreFocus?: boolean): void;            // default true
+  toggle(): void;
+  dispose(): void;
+}
+
+function bindDropdown(trigger: HTMLElement, menu: HTMLElement, options?: DropdownOptions): Dropdown;
+function initDropdowns(root?: ParentNode): () => void;
+```
+
+The controller manages `aria-haspopup`, `aria-controls`, `aria-expanded`, roving focus, Escape, Tab
+dismissal and outside clicks.
+
+## Popovers
+
+```ts
+interface PopoverOptions {
+  offset?: number; // default 8
+}
+
+class PopoverController {
+  readonly trigger: HTMLElement;
+  readonly isOpen: boolean;
+  open(): void;
+  close(): void;
+  toggle(): void;
+  dispose(): void;
+}
+
+function bindPopover(trigger: HTMLElement, panel: HTMLElement, options?: PopoverOptions): PopoverController;
+```
+
+Uses `showPopover()` and `hidePopover()` when the popover API exists and positions the panel with
+viewport flipping. Without the API it falls back to the `hidden` attribute with the same keyboard and
+outside-click behaviour.
+
+## Tabs
+
+```ts
+class Tabs {
+  readonly root: HTMLElement;
+  readonly active: { tab: HTMLElement; panel: HTMLElement | null; index: number } | null;
+  activate(index: number, focus?: boolean, notify?: boolean): void;
+  dispose(): void;
+}
+
+function bindTabs(root: HTMLElement): Tabs;
+```
+
+Roving tabindex, automatic activation, Arrow keys, Home and End, and `aria-orientation="vertical"` are
+handled. Missing `aria-controls` / `aria-labelledby` ids are generated.
+
+`activate` defaults to `focus: false` and `notify: true`. Passing `notify: false` updates state
+without emitting `fui:tabchange`.
+
+## Toasts
+
+```ts
+interface ToastOptions {
+  title: string;
+  description?: string;
+  variant?: "info" | "success" | "danger"; // default "info"
+  duration?: number;                        // default 5000, 0 keeps it open
+  dismissible?: boolean;                    // default true
+}
+
+function toast(options: ToastOptions): { element: HTMLElement; dismiss(): void };
+```
+
+| Behaviour | Value |
+| --- | --- |
+| Maximum simultaneous toasts | 4; the oldest is dismissed first |
+| Live region | Created on first use, or the existing `.fui-toast-region` |
+| Timer | Pauses while hovered or focused, resumes on leave |
+| Role | `alert` for `danger`, `status` otherwise |
+
+Static markup with `data-fui-toast` and `data-fui-toast-duration` is bound by `initToasts`.
+
+## Command palette
+
+```ts
+class CommandPalette {
+  readonly isOpen: boolean;
+  refresh(): void;
+  open(): void;
+  close(): void;
+  toggle(): void;
+  dispose(): void;
+}
+
+function initCommandPalettes(root?: ParentNode): () => void;
+```
+
+Markup: container `data-fui-command`, input `data-fui-command-input`, list `data-fui-command-list`,
+items `data-fui-command-item` with `data-value` and optional `data-keywords`. Ctrl/Cmd+K toggles the
+first palette on the page. Filtering matches each whitespace-separated term against label,
+`data-value` and `data-keywords`.
+
+Call `refresh()` after adding or removing items, because the item list is read from the DOM once.
+
+## Focus helpers
+
+```ts
+const FOCUSABLE_SELECTOR: string;
+function focusable(container: ParentNode): HTMLElement[];
+function focusFirst(container: HTMLElement): void;
+function trapFocus(container: HTMLElement): () => void;
+```
+
+`focusable` excludes hidden, `inert`, `aria-hidden` and non-rendered nodes. `focusFirst` prefers an
+autofocus element, then the first focusable descendant, then the container.
+
+## Markup contracts
+
+| Feature | Markup |
+| --- | --- |
+| Dialog | `<dialog class="fui-dialog" data-fui-dialog>`; open with `data-fui-open="#id"`, close with `data-fui-close` |
+| Drawer | `<dialog class="fui-drawer" data-fui-drawer data-fui-side="right">` |
+| Dropdown | Trigger `data-fui-dropdown="#menu"`; menu `role="menu"` with `role="menuitem"` items |
+| Popover | Trigger `data-fui-popover="#panel"`; panel `class="fui-popover" popover` |
+| Tabs | Container `data-fui-tabs`; `role="tablist"`, `role="tab"`, `role="tabpanel"` |
+| Toast | `toast({...})`, or static `data-fui-toast` with optional `data-fui-toast-duration` |
+| Command palette | Container `data-fui-command`; input/list/item attributes |
+| Theme | `data-fui-theme-set="light\|dark\|system"` or `data-fui-theme-toggle` |
+
+All triggers accept an id (`#menu`) or an element reference.
+
+## Events
+
+| Event | Dispatched on | Detail |
+| --- | --- | --- |
+| `fui:open`, `fui:close` | Dialog | `{ dialog }`, `{ dialog, reason }` |
+| `fui:open`, `fui:close` | Dropdown trigger | `{ menu, trigger }` |
+| `fui:select` | Menu item | `{ item, menu, trigger }` |
+| `fui:tabchange` | Tabs container | `{ tabs, tab, panel, index }` |
+| `fui:popoveropen`, `fui:popoverclose` | Popover trigger | `{ trigger, panel }` |
+| `fui:toast`, `fui:toastdismiss` | Toast element | `{ toast, variant }`, `{ toast }` |
+| `fui:command` | Command item | `{ value, label, item, palette }` |
+| `fui:themechange` | Document | `{ mode, resolved }` |
+
+## Related
+
+- [Interactions](/docs/core/interactions) for state and event patterns
+- [Components](/docs/core/components) for the class names used in the markup
+- [React](/docs/api/react), [Vue](/docs/api/vue), [Svelte](/docs/api/svelte)
+

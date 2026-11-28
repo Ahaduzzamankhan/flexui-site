@@ -1,0 +1,69 @@
+---
+title: What is FlexUI?
+description: "The compilation model, the three layers FlexUI ships, and what it deliberately does not do."
+order: 2
+---
+
+FlexUI turns class names in source files into a stylesheet. You write markup; a build step finds the
+classes, resolves them against a registry of utilities and components, and writes CSS. The browser
+receives one file.
+
+## Build-time, not render-time
+
+There is no style computation in the browser and no runtime that generates class names. A class
+either exists in the generated stylesheet or it does not. If you write a class the resolver does not
+recognise, the class is ignored and the element keeps its other styles.
+
+This is the same broad model as other utility-first frameworks. What differs is the implementation:
+FlexUI's compiler is a native Go program, not a JavaScript toolchain, and the same binary is used by
+the CLI and every integration.
+
+## Three layers
+
+**Utilities** are generated rules. `p-4`, `md:flex`, `bg-slate-900/70` and `[mask-type:luminance]`
+are all candidates that resolve to declarations at build time.
+
+**Components** are hand-written class rules in a later cascade layer. `fui-btn`, `fui-card` and
+`fui-dialog` provide semantic building blocks that use the same design tokens as utilities. They are
+emitted only when used, exactly like utilities.
+
+**The runtime** is optional. `flexui-runtime` adds keyboard behaviour, focus management and ARIA
+state to native `<dialog>`, menu, tab and popover markup. Component CSS works without it; the runtime
+makes the controls behave like complete widgets.
+
+## What FlexUI is not
+
+- Not a CSS-in-JS library. Styles do not live in components and are not generated per render.
+- Not a component framework. Component classes are CSS; there are no framework-specific component
+  definitions, props or render functions. The framework packages only bind runtime controllers.
+- Not a Tailwind CSS plugin or a PostCSS plugin. The compiler does not run inside another CSS
+  pipeline.
+- Not a design system. It provides tokens and component styling you can override, not a finished
+  visual identity.
+
+## What it costs
+
+A build step is mandatory. You maintain a configuration file. The compiler is distributed per
+platform, so unusual platforms are unsupported until a binary exists for them. Extending FlexUI
+means editing JSON configuration; there is no plugin API, so an extension that needs computation
+cannot be expressed.
+
+<Callout tone="note" title="When not to use it">
+  If a project needs a large plugin ecosystem, editor autocomplete, or prebuilt JavaScript
+  components with no CSS work, another tool is the better fit. The
+  [comparison page](/comparisons) names specific alternatives and the cases where they win.
+</Callout>
+
+## What stays the same across projects
+
+Two properties are worth knowing before you adopt it.
+
+The output order is a total order. Rules sort by group rank, utility order, variant rank, variant
+count and class name, so the cascade does not depend on which file mentioned a class first. Two
+builds of the same input produce the same bytes.
+
+Generated CSS lives in cascade layers, and your own CSS is appended after them. Unlayered author CSS
+therefore wins over anything FlexUI generates, without `!important`.
+
+Both properties are tested. See [Architecture](/docs/introduction/architecture) for how they are
+enforced.

@@ -1,0 +1,86 @@
+---
+title: Performance
+description: "Measured build times, what the caches skip, stylesheet size behaviour and how to read the numbers."
+---
+
+FlexUI publishes measurements for its own pipeline. It does not publish a comparison with other
+frameworks, because no equivalent project definition and hardware setup has been agreed.
+
+## Measured build times
+
+Fixture: 200 HTML files, each using two of five realistic class sets, built with Go's benchmark
+harness on an Intel Core i5-6500 at 3.20 GHz, Windows, amd64, `GOMAXPROCS=4`.
+
+| Benchmark | Time per build | Allocated | Allocations |
+| --- | --- | --- | --- |
+| Cold, no cache | 21.7 ms | 1.08 MB | 8,221 |
+| Warm, whole-build cache hit | 7.1 ms | 0.60 MB | 5,832 |
+| Incremental, 1 of 200 files edited | 20.4 ms | 1.26 MB | 7,754 |
+
+Reproduce with:
+
+```bash
+go test -run='^$' -bench='BenchmarkBuild' -benchmem -benchtime=2s ./internal/compiler
+```
+
+Numbers vary with hardware and filesystem. Compare runs on the same machine, not across machines.
+
+## What the cache actually saves
+
+The first implementation stored one cache file per source file. On the fixture machine, loading 200
+such entries took 26 ms while extracting all 200 files took 0.66 ms; the per-file cache made rebuilds
+slower and was replaced.
+
+The current design keeps one `.flexui/manifest.json` with each file's size, modification time,
+content hash and extracted candidates:
+
+| Scenario | Per-file cache | Single manifest |
+| --- | --- | --- |
+| Warm build (200 files) | 17.8 ms | 7.1 ms |
+| Incremental (1 edit) | 47.8 ms | 20.4 ms |
+
+The incremental path still pays for CSS regeneration, the cache write and the manifest write, which
+is why it is close to a cold build at this size. What falls is the number of files read: from 200 to 1.
+
+## Where time goes
+
+- **Warm build.** Scanning, stat-ing every file and reading the manifest dominate. Parsing does not
+  run.
+- **Cold build.** Extraction and resolution are parallelised across `runtime.NumCPU()` workers.
+  Generation is single-threaded and sorted.
+- **Incremental build.** One file is read and extracted; the rest come from the manifest. The
+  stylesheet is regenerated in full, because output order is global.
+
+## Stylesheet size
+
+Size depends on the number of distinct classes used, not on the number of files or components.
+
+- A page that reuses existing classes adds no rules.
+- A new spacing value or colour adds one rule plus any variants used with it.
+- Component classes add their declarations only when the class appears in scanned content.
+- `safelist` entries are emitted whether used or not; a large safelist is the usual cause of a
+  bloated stylesheet in a small project.
+- `--minify` reduces bytes without changing the rule set.
+
+The CLI reports the byte count on every build. Measure your project rather than extrapolating from the
+fixture above.
+
+## Practical advice
+
+1. Narrow `content` to the directories that contain markup.
+2. Keep `safelist` to classes that genuinely cannot appear literally.
+3. Keep `--minify` for production and readable output for review.
+4. Do not disable the cache in CI unless you are comparing builds; `--no-cache` re-reads everything.
+5. If a build feels slow, run with `--verbose` to see the scanned file count. A content glob that
+   matches `node_modules` is the usual culprit, and the scanner prunes common build directories but
+   not arbitrary vendor folders.
+
+## What is not measured
+
+- Browser rendering cost of the generated CSS.
+- Memory use on projects much larger than 200 files.
+- Build time on network filesystems.
+- Any comparison with Tailwind CSS, UnoCSS or Bootstrap.
+
+If you need those numbers for a decision, measure them on your own fixture. The benchmark command
+above is the starting point, and the fixture generator is in the compiler test package.

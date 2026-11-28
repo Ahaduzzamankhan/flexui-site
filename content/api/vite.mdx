@@ -1,0 +1,94 @@
+---
+title: Vite plugin
+description: "The flexui-vite options, dev and build behaviour, exported helpers, and failure modes."
+order: 8
+---
+
+`flexui-vite` runs the compiler in a Vite project. It spawns the same binary as the CLI; it does not
+implement compilation.
+
+```ts
+import { defineConfig } from "vite";
+import { flexui } from "flexui-vite";
+
+export default defineConfig({
+  plugins: [flexui()],
+});
+```
+
+## flexui
+
+```ts
+function flexui(options?: FlexUIOptions): FlexUIPlugin;
+```
+
+| Option | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `root` | `string` | Vite's resolved `root` | Project directory passed to the compiler |
+| `config` | `string` | compiler default | Config file path |
+| `input` | `string` | config value | Entry CSS with `@flexui` directives |
+| `output` | `string` | config value | Stylesheet path |
+| `content` | `string \| readonly string[]` | config value | Globs to scan |
+| `safelist` | `string \| readonly string[]` | config value | Classes that must be emitted |
+| `minify` | `boolean` | Vite's `build.minify !== false` | Force minification on or off |
+| `watch` | `boolean` | `true` | Run the watcher during `vite dev` |
+| `command` | `string` | `FLEXUI_BINARY`, local `.bin`, then `flexui` | Compiler executable |
+
+## Behaviour
+
+| Hook | What happens |
+| --- | --- |
+| `configResolved` | Reads Vite's root, command and `build.minify` when the plugin option is unset |
+| `buildStart` | In a build, runs `flexui build` once before output is written |
+| `configureServer` | In dev, starts `flexui watch`, forwards output to Vite's logger, stops it when the HTTP server closes |
+| `closeBundle` | Stops the watcher if it is still running |
+
+A compiler failure during a build calls `this.error(message)` and throws, so the Vite build fails with
+the compiler's own diagnostic. During dev, failures are logged and the watcher keeps running.
+
+## Exported helpers
+
+```ts
+function resolveCommand(root: string, command?: string): string;
+function compilerArgs(
+  command: "build" | "watch",
+  options: FlexUIOptions,
+  root: string,
+  minify: boolean,
+): string[];
+function formatFailure(args: readonly string[], stderr: string): string;
+```
+
+`resolveCommand` prefers the explicit `command`, then `FLEXUI_BINARY`, then
+`<root>/node_modules/.bin/flexui(.cmd)`, then `"flexui"` on PATH.
+
+`compilerArgs` builds the argument list with flags before the project directory, matching the CLI's
+own wrapper. `formatFailure` returns trimmed stderr, or a message naming the arguments when stderr is
+empty.
+
+```ts
+compilerArgs("build", { output: "dist/app.css" }, "/repo", true);
+// ["build", "--output", "dist/app.css", "--minify", "/repo"]
+```
+
+## Type surface
+
+The plugin exports interfaces for the subset of Vite it uses: `ViteResolvedConfigLike`,
+`ViteDevServerLike`, `VitePluginContextLike` and `FlexUIPlugin`. This keeps the package usable in
+tests without a full Vite installation. `vite` is an optional peer dependency.
+
+## Failure modes
+
+| Symptom | Cause |
+| --- | --- |
+| `spawn flexui ENOENT` | No binary on PATH and no local install; install `flexui-v2` or set `FLEXUI_BINARY` |
+| Build fails with a config error | The compiler's stderr is forwarded verbatim |
+| Watcher does not start | `watch: false`, or `configureServer` never ran because the command is not `serve` |
+| Stylesheet missing in dev | The page does not link the configured `output` path; the plugin does not inject CSS |
+
+## Related
+
+- [Integrations](/docs/core/integrations)
+- [Development workflow](/docs/getting-started/development-workflow)
+- [CLI reference](/docs/api/cli)
+

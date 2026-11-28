@@ -1,0 +1,166 @@
+---
+title: Theme
+description: "Design tokens as CSS custom properties, semantic roles, config overrides, and the three dark-mode strategies."
+order: 3
+---
+
+The theme is a set of design tokens. Some are emitted as CSS custom properties; others are inlined
+into utilities at build time. Knowing which is which explains what a rebuild can and cannot change.
+
+## What is emitted as a custom property
+
+The `flexui.theme` layer contains one `:root` block with:
+
+| Group | Property pattern | Example |
+| --- | --- | --- |
+| Semantic roles | `--flexui-<role>` | `--flexui-surface`, `--flexui-fg`, `--flexui-accent` |
+| Spacing | `--flexui-space-<key>` | `--flexui-space-4` |
+| Radius | `--flexui-radius-<key>`, `--flexui-radius` | `--flexui-radius-lg` |
+| Font family | `--flexui-font-<key>` | `--flexui-font-mono` |
+| Font size | `--flexui-text-<key>` | `--flexui-text-sm` |
+
+Palette colours are **not** custom properties. A colour utility emits its value directly:
+
+```css
+.bg-slate-900 { background-color: #0f172a; }
+.text-slate-600 { color: #475569; }
+```
+
+Changing a palette colour therefore needs a config change and a rebuild. Changing a role token can
+happen at runtime.
+
+## Semantic roles
+
+The default theme defines these roles for light and dark mode:
+
+| Role | Used for |
+| --- | --- |
+| `surface`, `surface-muted`, `surface-raised`, `surface-sunken` | Page and panel backgrounds |
+| `fg`, `fg-muted`, `fg-subtle`, `fg-inverted` | Text hierarchy |
+| `line`, `line-strong` | Borders and dividers |
+| `accent`, `accent-hover`, `accent-fg`, `accent-muted` | Primary actions and highlights |
+| `danger`, `danger-muted` | Destructive actions and errors |
+| `success`, `success-muted` | Confirmations |
+| `warning`, `warning-muted` | Warnings |
+| `overlay` | Backdrop for overlays |
+| `focus-ring` | Focus outline colour |
+
+They are available as utilities: `bg-surface`, `text-fg-muted`, `border-line`, `ring-accent`, `divide-line`.
+Opacity modifiers work on them:
+
+```css
+.bg-surface\/50 { background-color: color-mix(in srgb, var(--flexui-surface) 50%, transparent); }
+```
+
+Because components read the same roles, overriding one property restyles utilities and components
+together:
+
+```css
+:root {
+  --flexui-accent: oklch(0.62 0.19 265);
+  --flexui-radius-lg: 0.75rem;
+}
+```
+
+## Dark mode
+
+`darkMode` selects how the dark token block and `dark:` variants apply:
+
+| Value | Behaviour |
+| --- | --- |
+| `class` (default) | Dark tokens apply under `.dark`; `dark:` variants emit `.dark &` |
+| `media` | Dark tokens apply inside `@media (prefers-color-scheme: dark)`; no class toggle |
+| `both` | Class selector plus a system default, so both mechanisms work |
+
+With `class`, put the class on the root element:
+
+```html
+<html class="dark">
+  <body class="bg-surface text-fg">
+    <div class="bg-white dark:bg-slate-900">…</div>
+  </body>
+</html>
+```
+
+With `media`, users follow their operating system setting and cannot override it. With `both`, the
+system preference is the default and a class wins when present.
+
+## Overriding tokens in config
+
+The `theme` block merges over the defaults. Only the entries you provide are replaced, so a scale can
+be extended without restating it.
+
+```json
+{
+  "theme": {
+    "colors": { "brand": "#2563eb", "brand-dark": "#1d4ed8" },
+    "spacing": { "18": "4.5rem" },
+    "fontSize": {
+      "hero": { "fontSize": "3.25rem", "lineHeight": "1.05", "letterSpacing": "-0.03em" }
+    },
+    "fontFamily": { "display": "Satoshi, ui-sans-serif, sans-serif" },
+    "radius": { "card": "0.875rem" },
+    "shadow": { "panel": "0 12px 32px rgb(15 23 42 / 0.08)" },
+    "breakpoints": { "3xl": "1920px" },
+    "containerSizes": { "wide": "90rem" },
+    "semanticLight": { "accent": "#2563eb" },
+    "semanticDark": { "accent": "#8ab4ff" }
+  }
+}
+```
+
+Supported theme keys: `colors`, `spacing`, `fontSize`, `fontFamily`, `fontWeight`, `lineHeight`,
+`letterSpacing`, `radius`, `shadow`, `opacity`, `zIndex`, `breakpoints`, `easing`, `duration`,
+`aspectRatio`, `maxWidth`, `containerSizes`, `semanticLight`, `semanticDark`.
+
+`fontSize` accepts either a string or an object with `fontSize`, `lineHeight` and `letterSpacing`.
+Overridden scales become available to utilities immediately: `bg-brand`, `p-18`, `text-hero`,
+`rounded-card`, `3xl:grid-cols-6`.
+
+## Contrast and the dark block
+
+Light and dark roles are separate maps. A role that exists only in `semanticLight` has no dark
+override, so it keeps its light value under a dark theme. Define both when the value must change.
+
+## Local fonts
+
+`fonts` emits `@font-face` rules:
+
+```json
+{
+  "fonts": [
+    {
+      "family": "Satoshi",
+      "src": "url(/fonts/satoshi.woff2) format('woff2')",
+      "weight": "400 700",
+      "style": "normal",
+      "display": "swap"
+    }
+  ]
+}
+```
+
+Pair it with a `fontFamily` entry so `font-display` becomes a utility.
+
+## Reduced motion
+
+`reducedMotion` defaults to `safe`. Safe mode adds a reduced-motion block that neutralises the
+animations emitted in that build, so an animation utility does not keep running for a user who asked
+for less motion. `off` omits the block; use it only if you handle motion preferences yourself.
+
+## Switching themes at runtime
+
+Because roles are custom properties, switching is a class change. The runtime package provides the
+store used by this site:
+
+```ts
+import { setTheme, toggleTheme, getTheme, getResolvedTheme } from "flexui-runtime/theme";
+
+setTheme("dark");
+toggleTheme();       // light → dark → system
+getTheme();          // "light" | "dark" | "system"
+getResolvedTheme();  // "light" | "dark"
+```
+
+With `darkMode: "media"`, a runtime toggle has no effect: there is no class selector for the dark
+tokens to follow.

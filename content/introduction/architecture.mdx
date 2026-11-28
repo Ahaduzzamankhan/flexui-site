@@ -1,0 +1,112 @@
+---
+title: Architecture
+description: "The build pipeline, the packages behind it, and the guarantees that keep output deterministic."
+order: 5
+---
+
+A FlexUI build is a fixed sequence of stages. Each stage has one responsibility, and CSS text is
+produced in exactly one place.
+
+## Pipeline
+
+```
+source files
+  → scanner      discover files (globs, ignore rules, deterministic order)
+  → extractor    markup and script state machines produce raw candidates
+  → parser       bracket-aware split into variants + utility
+  → ast          structural rules, not CSS strings
+  → resolver     utilities registry + variants → rules
+  → generator    sort, group by at-rule context, emit CSS
+  → optimizer    deduplicate rules and declarations, drop empty rules
+  → writer       buffered output
+```
+
+Parsing and resolution never concatenate CSS strings. A rule is data — declarations, blocks, applied
+variants — so it can be sorted, deduplicated and tested without textual surgery. The generator is the
+only component that formats CSS.
+
+## Packages
+
+| Package | Responsibility |
+| --- | --- |
+| `internal/scanner` | Walks the project once, prunes build directories, matches globs, returns sorted absolute paths |
+| `internal/extractor` | Tag and attribute state machine for markup; string, comment and template state machine for scripts |
+| `internal/parser` | Splits a candidate on top-level colons, respecting brackets, parentheses, quotes and escapes |
+| `internal/ast` | Declarations, blocks, applied variants and rules |
+| `internal/themes` | Spacing, palettes, type scales, radii, shadows, breakpoints, easings |
+| `internal/utilities` | Utility registry with stable cascade order |
+| `internal/variants` | Variant templates, at-rules and ordering ranks |
+| `internal/resolver` | Combines the registries and produces rules |
+| `internal/generator` | Selector construction, at-rule grouping, preflight, formatting |
+| `internal/optimizer` | Deduplication and conservative minification |
+| `internal/cache` | Whole-build cache and incremental manifest |
+| `internal/compiler` | Options, pipeline, cache keys, input directives, statistics |
+| `internal/cli` | Commands, flag and config merging, watch loop |
+| `internal/config` | Strict config loading with BOM tolerance |
+
+Nothing outside `cmd/flexui` depends on a global. The compiler is usable as a library through
+`compiler.Build`.
+
+## Selector construction
+
+A variant is a template containing `&`. Templates apply in written order, each replacing `&` with the
+accumulated expression; the class name replaces the final `&`:
+
+```
+md:group-hover:p-4
+  start:            &
+  group-hover:      .group:hover &
+  final selector:   .group:hover .md\:group-hover\:p-4
+  media wrapper:    @media (min-width: 768px)
+```
+
+Selectors escape punctuation with a backslash and use a hexadecimal escape for a leading digit, per
+the CSS syntax rules.
+
+## Determinism
+
+Four rules keep output stable:
+
+1. Files are sorted before reading.
+2. Candidates are deduplicated in a set, then sorted.
+3. Resolution runs concurrently but writes into an index-addressed slice, so scheduling cannot affect
+   order.
+4. Generation sorts by a total key and never iterates a map when producing output.
+
+The sort key is group-rule rank, group-rule key, utility order, variant rank, variant count, class
+name and declaration signature. Sorting is stable, so equal keys keep resolution order.
+
+Tests assert byte equality between two builds and between builds with different candidate orders.
+
+## Concurrency
+
+`compiler.parallel` runs a fixed pool of `runtime.NumCPU()` workers for file reading, extraction and
+resolution. It is only used where work is independent and large enough to pay for scheduling.
+Selector construction is not parallelised.
+
+## Cascading layers
+
+Generated CSS declares two layers for reset and utilities, and the generator places theme tokens and
+components between them:
+
+```css
+@layer flexui.theme, flexui.base, flexui.components, flexui.utilities;
+```
+
+Preflight lives in `flexui.base`. Author CSS from the entry stylesheet is appended after the layers,
+so it wins without `!important`.
+
+## Caching
+
+The whole-build cache key hashes the compiler version, the binary fingerprint, the options that
+affect output, the passthrough CSS, the safelist, the full configuration and every scanned file's
+relative path and content hash. A hit skips extraction, resolution and generation and returns the
+stored stylesheet with its recorded statistics.
+
+The manifest and its limits are described in [Performance](/docs/core/performance).
+
+## Testing
+
+`go test ./...` covers the parser, extractor, scanner and glob matcher, utility values, variants,
+generator output and escaping, optimizer, cache, watcher, config and end-to-end builds, including
+cache invalidation and determinism.

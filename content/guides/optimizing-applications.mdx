@@ -1,0 +1,124 @@
+---
+title: Optimize an application
+description: "Reduce output size, keep builds fast, and load only the runtime modules you use."
+order: 5
+---
+
+FlexUI's output is already limited to the classes you use. The remaining gains come from what you
+scan, what you safelist, and how much JavaScript you load.
+
+## Measure first
+
+```bash
+npx flexui build --verbose
+```
+
+```
+flexui 2.0.1
+  dist/flexui.css
+  214 files -> 1,842 candidates -> 1,306 rules -> 64.8 kB
+  121ms
+```
+
+The rule count is the number to watch. A jump after a small change usually means a new file pattern
+started matching templates, a generated directory, or a dependency's source.
+
+## Narrow the content set
+
+Scanning `./**/*` reads files that cannot contain your markup, including fixture HTML and vendor
+templates. List the directories that actually render:
+
+```json
+{
+  "content": ["./app/**/*.{ts,tsx}", "./content/**/*.mdx"]
+}
+```
+
+The scanner prunes common build directories, but it does not know your `vendor/` or `generated/`
+folders. Excluding them from the globs is the reliable fix.
+
+## Keep the safelist small
+
+Every safelisted class is emitted whether used or not:
+
+```json
+{ "safelist": ["bg-red-500", "bg-amber-500"] }
+```
+
+A safelist of dozens of variants can double a small stylesheet. Prefer literal class strings in the
+source where possible, and safelist only values that arrive from data.
+
+## Use scale tokens before arbitrary values
+
+Each distinct arbitrary value is a new rule:
+
+```html
+<div class="mt-[13px] mb-[13px]">…</div>
+```
+
+If the same value repeats, add it to the theme instead:
+
+```json
+{ "theme": { "spacing": { "3.25": "0.8125rem" } } }
+```
+
+Then `mt-3.25` and `mb-3.25` share the scale, and the value is documented in one place.
+
+## Minify for production
+
+```bash
+npx flexui build --minify
+```
+
+Minification removes whitespace and redundant declarations. It does not remove unused rules, because
+there are none to remove. Do not run a separate purge step.
+
+## Load only what the runtime needs
+
+The runtime is ESM with subpath exports. Import a single module instead of the root when you use one
+feature:
+
+```ts
+import { bindDialog } from "flexui-runtime/dialog";
+```
+
+The root import (`init`) pulls in every controller by design. That is the right choice when the page
+uses several features and the wrong one when it uses only a dialog.
+
+Call `init()` once per page. Calling it again is safe but creates no benefit. In a single-page app,
+dispose the returned cleanup when the view is torn down:
+
+```ts
+const dispose = init();
+// on route change or unmount:
+dispose();
+```
+
+## Avoid layout thrash from utilities
+
+Utilities set properties; they do not run scripts. The two patterns that still cost rendering time
+are large `blur-*` filters on scrolling elements and `animate-*` on many elements at once. Prefer
+`motion-reduce:` on the properties that should stop, and test on low-end hardware if animations are
+decorative.
+
+## Cache the stylesheet
+
+The generated file is stable for a given input. Put a content hash in the deployed filename and cache
+it for a year; rebuild only when content, config or the compiler version changes.
+
+In CI, do not pass `--no-cache` unless you are comparing deterministic output. The whole-build cache
+and manifest make repeated builds cheaper, and `--no-cache` disables both.
+
+## What not to optimize
+
+- Do not split the stylesheet per route. The rules are shared, and a second file adds a request
+  without removing rules from the first.
+- Do not reorder classes in markup for cascade reasons. Order is decided by the compiler.
+- Do not add `!important` to win specificity. Layer order already handles the common cases.
+
+## Verify the result
+
+- The rule count matches the classes you expect.
+- The page loads with one stylesheet request.
+- Disabling JavaScript leaves layout and content intact.
+- A production build and a development build of the same sources differ only in whitespace.

@@ -1,0 +1,112 @@
+---
+title: Extensibility
+description: "The five configuration extension points, escapes for one-off values, and what cannot be extended."
+order: 10
+---
+
+FlexUI extends through configuration, not code. There is no plugin API, so everything below is
+declarative.
+
+## Extension points
+
+| Field | Extends | Detail |
+| --- | --- | --- |
+| `theme` | Tokens, scales, semantic roles | [Theme](/docs/core/theme#overriding-tokens-in-config) |
+| `variants` | Variant names | Selector template or at-rule |
+| `animations` | Named animations | Keyframes plus timing |
+| `fonts` | `@font-face` rules | Local font declarations |
+| `components` | Component classes | Base, variants, parts, states, inheritance |
+
+## Custom variants
+
+```json
+{
+  "variants": {
+    "any-hover": "@media (any-hover: hover)",
+    "prose": ".prose &",
+    "rtl": "[dir='rtl'] &"
+  }
+}
+```
+
+A value starting with `@` is emitted as an at-rule wrapping the rule. Anything else is a selector
+template where `&` marks the element. Custom variants join the existing ordering ranks; they do not
+create a new position in the cascade.
+
+## One-off values
+
+Arbitrary values cover the case a scale cannot express, without a config change:
+
+```html
+<div class="w-[37rem] bg-[#0b1220] [--gutter:2.5rem]">…</div>
+```
+
+Use them sparingly. Every distinct arbitrary value becomes its own rule, and it is invisible to the
+theme.
+
+## Passthrough CSS
+
+Anything in the entry stylesheet that is not a directive is appended after the generated layers:
+
+```css
+@flexui base;
+@flexui utilities;
+
+.brand-gradient {
+  background: linear-gradient(120deg, var(--flexui-accent), transparent);
+}
+```
+
+This is the supported place for project CSS that must beat utilities. It is unlayered, so it wins
+regardless of specificity — including against utilities you meant to keep.
+
+## Safelist
+
+Classes built at runtime are invisible to the scanner. List them:
+
+```json
+{
+  "safelist": ["bg-red-500", "bg-amber-500", "bg-emerald-500", "is-open"]
+}
+```
+
+`safelist` accepts space-separated entries within a string; each word is treated as a candidate. A
+large safelist costs output size, so keep it to values that genuinely cannot appear literally.
+
+## Library use
+
+The Go compiler is usable as a library, and the Node package exposes the CLI functions:
+
+```ts
+import { build, inspect, version, FlexUIError } from "flexui-compiler";
+
+await build({ root: "./app", minify: true });
+```
+
+Use this to run FlexUI from a custom build script, a test harness or a tool that already knows the
+content set. See [Compiler API](/docs/api/compiler-api).
+
+## What cannot be extended
+
+- **New utility families.** The registry is compiled into the binary. A new prefix means a new
+  release.
+- **New value syntaxes.** Arbitrary values cover most cases, but a new parsing rule does not exist.
+- **Post-processing hooks.** There is no equivalent of a PostCSS plugin; the generated CSS is final
+  except for your passthrough rules.
+- **Computed configuration.** JSON cannot run code.
+- **Component logic.** Custom components produce CSS only.
+
+If a requirement falls into one of those categories, the options are an arbitrary value, passthrough
+CSS, or a different tool. The [comparison page](/comparisons) discusses the trade-off.
+
+## Choosing between mechanisms
+
+| Need | Use |
+| --- | --- |
+| A new colour, size or radius | `theme` |
+| A project-wide utility value used repeatedly | `theme` scale entry |
+| A single exceptional value | Arbitrary value |
+| A selector pattern the built-ins do not cover | `variants` |
+| A component used across pages | `components` |
+| CSS that must beat utilities | Passthrough CSS |
+| A class that never appears literally | `safelist` |

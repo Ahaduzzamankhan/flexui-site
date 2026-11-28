@@ -1,0 +1,113 @@
+---
+title: State and interactions
+description: "Where state lives, how markup state drives styling, and which events the runtime emits."
+order: 9
+---
+
+FlexUI has no global store and no framework-owned state. State lives in the DOM: attributes on
+elements, the browser's own controls, and controllers bound by the optional runtime.
+
+## CSS-visible state
+
+Styling reacts to DOM state through variants:
+
+```html
+<button class="bg-slate-100 aria-[expanded=true]:bg-slate-200" aria-expanded="false">Menu</button>
+
+<div data-[state=open]:block hidden data-state="closed">Panel</div>
+
+<label class="peer-checked:font-semibold">
+  <input class="peer" type="checkbox" /> Enable
+</label>
+
+<div class="has-[:checked]:ring-2">Contains a checked control</div>
+```
+
+`aria-[expanded=true]:` targets the element's own `aria-expanded` attribute. `peer-checked:` targets a
+sibling's `:checked` state. `has-[:checked]:` targets an element that contains a checked descendant.
+
+None of these require JavaScript to style; they require whatever sets the attribute.
+
+## Runtime-managed state
+
+The runtime keeps ARIA attributes and visibility in sync for the components it binds:
+
+| Component | State it manages |
+| --- | --- |
+| Dialog, drawer | `open` attribute on `<dialog>`, scroll lock, focus return |
+| Dropdown | `aria-expanded`, `aria-haspopup`, `aria-controls`, roving focus |
+| Tabs | `aria-selected`, `tabindex`, panel `hidden` |
+| Popover | `aria-expanded`, panel visibility |
+| Command palette | `aria-activedescendant`, filtered items, empty state |
+| Theme | `dark` class, `data-fui-theme-mode`, `color-scheme`, `aria-pressed` |
+
+```html
+<button data-fui-dropdown="#menu">Account</button>
+<div id="menu" role="menu" hidden>
+  <button role="menuitem">Profile</button>
+</div>
+```
+
+Binding the trigger adds the ARIA attributes. You do not add them by hand, and you should not
+duplicate them.
+
+## Events
+
+Controllers dispatch bubbling, cancelable events. Listen on an ancestor rather than on each element:
+
+```ts
+document.addEventListener("fui:tabchange", (event) => {
+  const detail = (event as CustomEvent<{ index: number; panel: HTMLElement | null }>).detail;
+  console.log("active tab", detail.index);
+});
+```
+
+| Event | Dispatched on | Detail |
+| --- | --- | --- |
+| `fui:open`, `fui:close` | Dialog | `{ dialog, reason }` on close |
+| `fui:open`, `fui:close` | Dropdown trigger | `{ menu, trigger }` |
+| `fui:select` | Menu item | `{ item, menu, trigger }` |
+| `fui:tabchange` | Tabs container | `{ tabs, tab, panel, index }` |
+| `fui:popoveropen`, `fui:popoverclose` | Popover trigger | `{ trigger, panel }` |
+| `fui:toast`, `fui:toastdismiss` | Toast element | `{ toast, variant }` / `{ toast }` |
+| `fui:command` | Command item | `{ value, label, item, palette }` |
+| `fui:commandopen`, `fui:commandclose` | Palette | `{ palette }` |
+| `fui:themechange` | Document | `{ mode, resolved }` |
+
+Close reasons include `escape`, `backdrop`, `trigger`, `programmatic`, `submit`, `save`, `command` and
+`dispose`.
+
+## Framework state
+
+The React, Vue and Svelte helpers mirror controller state into framework state, so a dialog closed
+with Escape re-renders a component that reads `isOpen`. They do not introduce a separate store; the
+controller remains the source of truth.
+
+```tsx
+const dialog = useDialog();
+// dialog.isOpen updates from fui:open and fui:close
+```
+
+## Form state
+
+Form styling uses native validity and ARIA:
+
+```html
+<div class="fui-field">
+  <label class="fui-label" for="email">Email</label>
+  <input class="fui-input" id="email" type="email" aria-invalid="true" aria-describedby="email-error" />
+  <p class="fui-error" id="email-error">Enter a valid email address.</p>
+</div>
+```
+
+`aria-invalid` and `aria-describedby` are set by your code; `fui-error` only styles the message.
+There is no validation library and no form runtime.
+
+## What is absent
+
+- No client-side state container, signals or stores.
+- No data fetching, optimistic updates or caching.
+- No router integration.
+- No synthetic event system; DOM events are the interface.
+
+If an application needs those, use the framework's own tools. FlexUI supplies CSS and DOM behaviour.

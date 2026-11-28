@@ -1,0 +1,634 @@
+/* ------------------------------------------------------------------ *
+ * Documentation surface
+ * Layered after main.css so the article shell can adopt the marketing
+ * palette while keeping prose quiet and readable.
+ * ------------------------------------------------------------------ */
+
+.doc-shell {
+  max-width: 92rem;
+  padding-inline: 1.75rem;
+}
+
+.doc-grid {
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  gap: 3rem;
+}
+
+.doc-sidebar {
+  top: 4.25rem;
+  max-height: calc(100vh - 4.25rem);
+  padding-block: 2rem 3rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ---------------------------------------------------------- nav filter */
+
+.sidebar-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.1rem;
+  margin-bottom: 1.4rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--fg-subtle);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.sidebar-filter:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.sidebar-filter svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.sidebar-filter input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.8125rem;
+  outline: none;
+  appearance: none;
+}
+
+.sidebar-filter input::placeholder {
+  color: var(--fg-subtle);
+}
+
+.sidebar-filter input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.sidebar-filter-clear {
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-muted);
+  color: var(--fg-muted);
+  font-size: 0.875rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sidebar-filter-clear:hover {
+  background: var(--line);
+  color: var(--fg);
+}
+
+.sidebar-empty {
+  margin: 0.5rem 0 0;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--fg-subtle);
+}
+
+/* ------------------------------------------------------- nav sections */
+
+.sidebar-section + .sidebar-section {
+  margin-top: 1.1rem;
+}
+
+.sidebar-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.28rem 0.55rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-subtle);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.sidebar-toggle:hover {
+  background: var(--bg-muted);
+  color: var(--fg);
+}
+
+.sidebar-heading {
+  margin: 0;
+  padding: 0;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+  color: inherit;
+}
+
+.sidebar-toggle svg {
+  width: 13px;
+  height: 13px;
+  opacity: 0.7;
+  transition: transform 0.2s ease;
+}
+
+.sidebar-toggle[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+.sidebar-group {
+  margin-top: 0.15rem;
+}
+
+.sidebar-list {
+  border-inline-start: 0;
+}
+
+.sidebar-link {
+  margin-inline-start: 0;
+  padding: 0.34rem 0.6rem;
+  border-inline-start: 0;
+  border-radius: 6px;
+  font-size: 0.84375rem;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.sidebar-link:hover {
+  background: var(--bg-muted);
+  border-inline-start-color: transparent;
+}
+
+.sidebar-link[aria-current="page"] {
+  border-inline-start-color: transparent;
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+  color: var(--accent);
+  font-weight: 550;
+}
+
+/* ---------------------------------------------------------- progress */
+
+.reading-progress {
+  position: fixed;
+  top: 3.75rem;
+  left: 0;
+  right: 0;
+  z-index: 32;
+  height: 2px;
+  pointer-events: none;
+}
+
+.reading-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #6366f1, #0ea5e9 55%, #ec4899);
+  transition: transform 0.12s linear;
+}
+
+/* -------------------------------------------------------- article head */
+
+.doc-main {
+  padding-block: 1.75rem 4rem;
+}
+
+.doc-header {
+  position: relative;
+  overflow: hidden;
+  padding: 1.4rem 1.6rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 0% 0%, rgb(99 102 241 / 0.13), transparent 55%),
+    radial-gradient(circle at 100% 10%, rgb(14 165 233 / 0.11), transparent 48%),
+    var(--bg);
+}
+
+html.dark .doc-header {
+  background:
+    radial-gradient(circle at 0% 0%, rgb(99 102 241 / 0.22), transparent 55%),
+    radial-gradient(circle at 100% 10%, rgb(14 165 233 / 0.16), transparent 48%),
+    var(--bg-subtle);
+}
+
+.doc-header .breadcrumbs {
+  margin-bottom: 0.85rem;
+}
+
+.doc-header .breadcrumbs a:hover {
+  color: var(--accent);
+}
+
+.doc-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.5rem;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.doc-title {
+  margin-top: 0.65rem;
+  font-size: clamp(1.7rem, 1.35rem + 1.1vw, 2.15rem);
+  font-weight: 680;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.doc-lede {
+  margin-top: 0.65rem;
+  max-width: 52rem;
+  font-size: 0.96875rem;
+  line-height: 1.65;
+}
+
+.doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 1.1rem;
+  font-size: 0.75rem;
+  color: var(--fg-subtle);
+}
+
+.doc-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.doc-meta svg {
+  width: 13px;
+  height: 13px;
+}
+
+.doc-meta-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+/* ------------------------------------------------------------ prose */
+
+.prose {
+  max-width: 47rem;
+  padding-top: 1.75rem;
+  font-size: 0.95rem;
+  line-height: 1.78;
+}
+
+.prose h2 {
+  margin-top: 2.75rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.375rem;
+  font-weight: 660;
+  letter-spacing: -0.018em;
+}
+
+.prose h3 {
+  margin-top: 2rem;
+  font-size: 1.0625rem;
+  font-weight: 620;
+}
+
+.prose h2 .heading-anchor,
+.prose h3 .heading-anchor {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.prose ul li::marker,
+.prose ol li::marker {
+  color: var(--accent);
+}
+
+.prose a {
+  text-underline-offset: 3px;
+}
+
+figure[data-rehype-pretty-code-figure] pre {
+  border-color: var(--line);
+  border-radius: 10px;
+  font-size: 0.8125rem;
+}
+
+/* Copy controls are hover-only on pointer devices; touch needs them visible. */
+@media (hover: none) {
+  figure[data-rehype-pretty-code-figure] .code-copy {
+    opacity: 1;
+  }
+}
+
+/* -------------------------------------------------------------- toc */
+
+.doc-toc {
+  top: 4.25rem;
+  max-height: calc(100vh - 4.25rem);
+  padding-block: 2.2rem;
+  overscroll-behavior: contain;
+}
+
+.toc-title {
+  margin-bottom: 0.7rem;
+  padding-inline: 0.15rem;
+}
+
+.toc-list {
+  border-inline-start: 1px solid var(--line);
+}
+
+.toc-link {
+  margin-inline-start: -1px;
+  padding: 0.24rem 0.2rem 0.24rem 0.8rem;
+  border-inline-start: 2px solid transparent;
+  border-radius: 0 4px 4px 0;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.toc-link:hover {
+  background: var(--bg-subtle);
+}
+
+.toc-link.is-active {
+  border-inline-start-color: var(--brand-indigo);
+  color: var(--brand-indigo);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 88%);
+  font-weight: 550;
+}
+
+/* --------------------------------------------------------- mobile toc */
+
+.doc-toc-mobile {
+  display: none;
+  margin-top: 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-subtle);
+}
+
+.doc-toc-mobile summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.doc-toc-mobile summary::-webkit-details-marker {
+  display: none;
+}
+
+.doc-toc-mobile summary > svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--fg-subtle);
+  transition: transform 0.2s ease;
+}
+
+.doc-toc-mobile[open] summary > svg {
+  transform: rotate(180deg);
+}
+
+.toc-mobile-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.toc-mobile-label > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--brand-indigo);
+}
+
+.toc-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--bg-muted);
+  color: var(--fg-subtle);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.toc-mobile-list {
+  max-height: 15rem;
+  margin: 0;
+  padding: 0.3rem 0.9rem 0.8rem;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  border-inline-start: 0;
+}
+
+.toc-mobile-list .toc-link {
+  margin: 0;
+  padding: 0.36rem 0.2rem 0.36rem 0.75rem;
+  border-inline-start: 2px solid transparent;
+  border-radius: 0 4px 4px 0;
+}
+
+/* ------------------------------------------------------------- pager */
+
+.doc-pager {
+  max-width: 47rem;
+  margin-top: 3rem;
+}
+
+.pager-link {
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.2s ease;
+}
+
+.pager-link:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-line);
+  background: linear-gradient(135deg, var(--accent-soft), var(--bg-subtle));
+  box-shadow: 0 16px 34px -28px rgb(79 70 229 / 0.65);
+}
+
+.pager-label {
+  color: var(--fg-subtle);
+}
+
+.pager-link:hover .pager-label {
+  color: var(--accent);
+}
+
+.pager-title {
+  font-weight: 550;
+}
+
+/* -------------------------------------------------------- breakpoints */
+
+@media (min-width: 1024px) {
+  .doc-grid {
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+  }
+
+  .doc-toc {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .doc-grid {
+    grid-template-columns: 16rem minmax(0, 1fr) 14rem;
+    gap: 3rem;
+  }
+
+  .doc-toc {
+    display: block;
+  }
+}
+
+@media (max-width: 1199px) {
+  .doc-toc-mobile {
+    display: block;
+  }
+}
+
+@media (max-width: 1023px) {
+  .doc-shell {
+    padding-inline: 1.25rem;
+  }
+
+  .doc-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .doc-main {
+    padding-block: 1.25rem 3rem;
+  }
+
+  .doc-header {
+    padding: 1.2rem 1.15rem 1.3rem;
+    border-radius: 14px;
+  }
+
+  .doc-toc-mobile {
+    margin-top: 1rem;
+  }
+
+  /* Roomier tap targets inside the mobile drawer. */
+  .mobile-nav .sidebar-link {
+    padding-block: 0.45rem;
+    font-size: 0.875rem;
+  }
+
+  .mobile-nav .sidebar-toggle {
+    padding-block: 0.4rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .doc-shell {
+    padding-inline: 1rem;
+  }
+
+  .doc-header {
+    padding: 1.05rem 1rem 1.15rem;
+    border-radius: 12px;
+  }
+
+  .doc-title {
+    font-size: clamp(1.5rem, 1.15rem + 2.4vw, 1.8rem);
+  }
+
+  .doc-lede {
+    font-size: 0.9375rem;
+  }
+
+  .doc-meta {
+    gap: 0.45rem;
+  }
+
+  .prose {
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    padding-top: 1.4rem;
+  }
+
+  .prose h2 {
+    margin-top: 2.25rem;
+    font-size: 1.25rem;
+  }
+
+  .prose h3 {
+    font-size: 1.03125rem;
+  }
+
+  figure[data-rehype-pretty-code-figure] pre {
+    padding: 0.85rem 0.9rem;
+    font-size: 0.78125rem;
+  }
+
+  .doc-pager {
+    margin-top: 2.25rem;
+  }
+
+  .pager-link {
+    width: 100%;
+  }
+
+  .doc-toc-mobile summary {
+    padding: 0.65rem 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading-progress span {
+    transition: none;
+  }
+
+  .sidebar-toggle svg,
+  .doc-toc-mobile summary > svg,
+  .pager-link {
+    transition: none;
+  }
+
+  .pager-link:hover {
+    transform: none;
+  }
+}

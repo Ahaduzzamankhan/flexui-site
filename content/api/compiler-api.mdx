@@ -1,0 +1,181 @@
+---
+title: Compiler API
+description: "The typed Node API exported by flexui-compiler: build, watch, inspect, version, and binary resolution."
+order: 3
+---
+
+`flexui-compiler` exports a typed API that runs the native binary. Nothing is compiled in JavaScript;
+every function spawns the same executable the CLI uses.
+
+```ts
+import { build, inspect, version, FlexUIError } from "flexui-compiler";
+```
+
+## build
+
+```ts
+function build(options?: RunOptions): Promise<RunResult>;
+```
+
+Runs `flexui build` with the given options. Resolves when the compiler exits with status 0; rejects
+with `FlexUIError` otherwise.
+
+```ts
+const result = await build({ root: "./app", minify: true });
+console.log(result.stdout);
+```
+
+## watch
+
+```ts
+function watch(options?: RunOptions): Promise<RunResult>;
+```
+
+Runs `flexui watch`. The promise resolves only when the process exits, which normally means the
+caller killed it. There is no event stream; read `stdout` from the resolved result or spawn the
+binary yourself if you need incremental output.
+
+## inspect
+
+```ts
+function inspect(options?: RunOptions): Promise<RunResult>;
+```
+
+Runs `flexui inspect`. Writes nothing to disk; `stdout` contains the rules.
+
+## version
+
+```ts
+function version(options?: RunOptions): Promise<RunResult>;
+```
+
+Runs `flexui version`. `stdout` is a line such as `flexui 2.0.1 (windows/amd64)`.
+
+## run
+
+```ts
+function run(args: readonly string[], options?: RunOptions): Promise<RunResult>;
+
+interface RunResult {
+  readonly code: number;   // always 0 on resolve
+  readonly stdout: string;
+  readonly stderr: string;
+}
+```
+
+General-purpose entry point. Captures both streams, so output arrives after the process exits.
+
+## runInherit
+
+```ts
+function runInherit(args: readonly string[], options?: RunOptions): number;
+```
+
+Spawns with `stdio: "inherit"` and returns the exit status. This is what the `flexui` bin uses, so
+exit codes and terminal output behave exactly like the native binary. Throws if the process cannot be
+spawned.
+
+## optArgs
+
+```ts
+function optArgs(options?: RunOptions): string[];
+```
+
+Translates options into flags without the command or project directory:
+
+```ts
+optArgs({ minify: true, content: ["src/**/*.tsx"] });
+// ["--content", "src/**/*.tsx", "--minify"]
+```
+
+`content` and `safelist` arrays are joined with commas.
+
+## RunOptions
+
+| Field | Type | Maps to |
+| --- | --- | --- |
+| `cwd` | `string` | Child process working directory |
+| `root` | `string` | Positional project directory |
+| `config` | `string` | `--config` |
+| `input` | `string` | `--input` |
+| `output` | `string` | `--output` |
+| `content` | `string \| readonly string[]` | `--content` |
+| `safelist` | `string \| readonly string[]` | `--safelist` |
+| `minify` | `boolean` | `--minify` when `true` |
+| `verbose` | `boolean` | `--verbose` when `true` |
+| `noCache` | `boolean` | `--no-cache` when `true` |
+| `env` | `NodeJS.ProcessEnv` | Child environment |
+
+Boolean flags are only added when `true`. `false` does not emit a negating flag, so a config value
+stays in effect.
+
+## FlexUIError
+
+```ts
+class FlexUIError extends Error {
+  readonly exitCode: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+```
+
+Thrown when the compiler exits non-zero. `message` is the trimmed stderr, or a generic exit message
+when stderr is empty.
+
+```ts
+try {
+  await build({ root: "./app" });
+} catch (error) {
+  if (error instanceof FlexUIError) {
+    console.error(error.exitCode, error.stderr);
+  }
+}
+```
+
+## Binary resolution
+
+```ts
+function resolveBinary(): ResolvedBinary;   // { path, verified }
+function platformKey(): string;             // "win32-x64"
+const PLATFORMS: Readonly<Record<string, { pkg: string; binary: string }>>;
+function readChecksums(): Checksums;
+```
+
+`resolveBinary` checks `FLEXUI_BINARY`, then the platform package, then a nested platform directory,
+then a vendored `binaries/` folder. It throws with the attempted paths and the package to install when
+nothing is found.
+
+`verified` is `true` only when the file matches the published SHA-256 in `checksums.json`. A locally
+built binary has no entry and reports `false` without throwing; a mismatch throws.
+
+| Platform key | Package | Binary |
+| --- | --- | --- |
+| `win32-x64` | `flexui-cli-windows-x64` | `flexui.exe` |
+| `win32-arm64` | `flexui-cli-windows-arm64` | `flexui.exe` |
+| `linux-x64` | `flexui-cli-linux-x64` | `flexui` |
+| `linux-arm64` | `flexui-cli-linux-arm64` | `flexui` |
+| `darwin-x64` | `flexui-cli-darwin-x64` | `flexui` |
+| `darwin-arm64` | `flexui-cli-darwin-arm64` | `flexui` |
+
+## Example: build once, fail the script
+
+```ts
+import { build, FlexUIError } from "flexui-compiler";
+
+try {
+  await build({ root: process.cwd(), minify: true, noCache: false });
+} catch (error) {
+  if (error instanceof FlexUIError) {
+    process.stderr.write(error.stderr);
+    process.exit(error.exitCode);
+  }
+  throw error;
+}
+```
+
+## Related
+
+- [CLI reference](/docs/api/cli)
+- [Configuration reference](/docs/api/configuration)
+- [Installation](/docs/getting-started/installation#binary-resolution)
+

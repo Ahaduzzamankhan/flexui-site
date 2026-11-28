@@ -1,0 +1,129 @@
+---
+title: Troubleshooting
+description: "Diagnose missing classes, build failures, stale output, and runtime controls that do nothing."
+order: 6
+---
+
+Most problems fall into four groups: the class was never found, the rule was overridden, the build
+did not run, or the runtime was never initialised. Work from the compiler outward.
+
+## Diagnostic sequence
+
+```bash
+npx flexui version                 # binary and platform
+npx flexui inspect | head -20      # does the rule exist?
+npx flexui build --verbose         # file count and cache state
+npx flexui build --no-cache        # ignore both caches
+```
+
+If `inspect` shows the rule, the compiler is fine and the problem is in the page. If it does not, the
+problem is in scanning or resolution.
+
+## Missing styles
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| Every class is missing | Stylesheet not linked, or linked at a 404 | Check the path in the built HTML and the `output` value |
+| One class is missing | Class is composed at runtime | Add the literal to `safelist`, or build the string from a map of full class names |
+| A class from one folder is missing | Folder outside `content` | Add the glob |
+| New file has no styles | Watch mode has not re-scanned yet | Wait two seconds, or restart `watch` |
+| Config edit has no effect | `watch` does not watch the config | Restart the command |
+| Rule exists in `inspect` but not on the page | Unlayered author CSS sets the same property | Inspect the computed style and find the winning rule |
+
+## Overridden rules
+
+Utilities live in a layer, author CSS is unlayered. Unlayered CSS always wins, regardless of
+specificity. If an author rule sets `padding`, `px-6` cannot override it.
+
+Check with the browser's computed styles panel: the winning declaration names its source. Fix by
+narrowing the author rule or moving the property to a token.
+
+## Build failures
+
+| Message | Meaning |
+| --- | --- |
+| `unknown field "contnet"` | Config typo; unknown fields are rejected |
+| `darkMode must be class, media or both` | Invalid strategy value |
+| `unknown @flexui directive` | Only `base` and `utilities` exist |
+| `could not find the compiler binary` | Platform package missing; install it or set `FLEXUI_BINARY` |
+| `binary integrity check failed` | Corrupted or mismatched binary; reinstall |
+| `read config ...: no such file` | `--config` points at a missing file |
+| `write ...: permission denied` | Output path not writable |
+
+Full message mapping is in [Error handling](/docs/core/errors).
+
+## Stale output
+
+The whole-build cache and the manifest both skip work. Neither can serve a stale stylesheet unless
+the manifest's identity check misses a change: it compares size and modification time, so a rewrite
+that preserves both is invisible.
+
+```bash
+npx flexui build --no-cache
+npx flexui clean
+```
+
+If the output is still stale, confirm the page is not serving a cached asset. The stylesheet's banner
+comment includes the compiler version, which helps identify an old file.
+
+## Dark mode does not switch
+
+1. Confirm `darkMode` is `class` or `both`, not `media`.
+2. Confirm the `dark` class is on `<html>`, not `<body>`.
+3. Confirm the element uses a role token (`bg-surface`) or a `dark:` variant, not a hardcoded light
+   colour.
+4. If a token was overridden in `semanticLight`, check a `semanticDark` counterpart exists.
+
+## Dialog does not open
+
+| Check | Detail |
+| --- | --- |
+| Runtime imported | `init()` must run in the browser |
+| Native element | The element must be `<dialog>`, not `<div>` |
+| Markup attributes | Dialog has `data-fui-dialog`; trigger has `data-fui-open="#id"` |
+| Id matches | The selector is resolved with `getElementById` |
+| Native support | A browser without `<dialog>` gets no controller |
+
+## Menu or popover does nothing
+
+The trigger needs `data-fui-dropdown="#menu"` or `data-fui-popover="#panel"`. The menu should be
+`hidden` initially; the controller shows it. A missing target element produces an inert binding
+rather than an error.
+
+## Tabs do not change
+
+The container needs `data-fui-tabs`, children need `role="tab"`, panels need `role="tabpanel"` and
+`aria-controls` pointing at the panel id. `init()` or `initTabs()` must have run.
+
+## Toasts do not appear
+
+`toast()` creates its own live region on first use. If no region appears, check that `flexui-runtime`
+was imported in browser code and that the call is not running during server rendering. The component
+CSS for `fui-toast` must also be in the stylesheet, which happens only if the class appears in scanned
+content.
+
+## Vite plugin problems
+
+| Symptom | Fix |
+| --- | --- |
+| `spawn flexui ENOENT` | Install `flexui-v2` in the project, or set `FLEXUI_BINARY` |
+| Build fails with a config error | Read the forwarded stderr; it is the compiler's message |
+| No watcher in dev | `watch` must not be `false` |
+| Stylesheet missing | The plugin writes `output`; the page must link it |
+
+## pnpm and optional dependencies
+
+Some pnpm configurations skip optional dependencies. Install the platform package explicitly:
+
+```bash
+pnpm add -D flexui-cli-linux-x64
+```
+
+## What to include in a bug report
+
+- `npx flexui version`
+- Operating system and CPU architecture
+- The config file
+- The smallest markup file that shows the problem
+- `npx flexui inspect` output for the affected class
+- The full error message, not a screenshot of part of it

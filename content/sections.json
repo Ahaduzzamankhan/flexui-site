@@ -1,0 +1,7 @@
+[
+  { "slug": "introduction", "title": "Introduction" },
+  { "slug": "getting-started", "title": "Getting started" },
+  { "slug": "core", "title": "Core" },
+  { "slug": "api", "title": "API reference" },
+  { "slug": "guides", "title": "Guides" }
+]

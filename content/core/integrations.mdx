@@ -1,0 +1,123 @@
+---
+title: Integrations
+description: "How the Vite plugin, React hooks, Vue composables and Svelte actions wrap the same compiler and runtime."
+---
+
+Every integration runs the same native binary. None reimplements compilation, so a CLI build, a Vite
+build and a framework build produce byte-identical CSS for the same inputs.
+
+## Which package to install
+
+| Project | Packages | What it does |
+| --- | --- | --- |
+| Vite (any framework) | `flexui-vite`, `flexui-v2` | Compiles at dev start and before production builds |
+| React | `flexui-runtime`, `flexui-react` | Hooks that own controller lifecycles |
+| Vue 3 | `flexui-runtime`, `flexui-vue` | Composables returning template refs and state |
+| Svelte 4 or 5 | `flexui-runtime`, `flexui-svelte` | Actions that bind controllers to elements |
+| Plain HTML | `flexui-v2` | CLI only |
+| Plain ESM with the runtime | `flexui-runtime` | `init()` on the document |
+
+## Vite
+
+```bash
+npm install -D flexui-vite flexui-v2
+```
+
+```ts
+import { defineConfig } from "vite";
+import { flexui } from "flexui-vite";
+
+export default defineConfig({
+  plugins: [flexui({ minify: true })],
+});
+```
+
+`vite dev` starts `flexui watch`; `vite build` compiles once before the bundle. The plugin forwards
+compiler errors to Vite's logger and stops the watcher when the server closes. Full options are in the
+[Vite plugin API](/docs/api/vite).
+
+## React
+
+```tsx
+import { useDialog, useTheme } from "flexui-react";
+
+const dialog = useDialog({ closeOnBackdrop: true });
+dialog.open();
+dialog.isOpen; // updates on fui:open and fui:close
+```
+
+Hooks bind on mount, dispose on unmount and mirror controller state into React state. They do not
+render dialogs or menus; the markup stays in your JSX with the same `data-fui-*` attributes. See
+[React API](/docs/api/react).
+
+## Vue
+
+```vue
+<script setup lang="ts">
+import { useDialog } from "flexui-vue";
+const invite = useDialog({ closeOnBackdrop: true });
+</script>
+
+<template>
+  <button @click="invite.open()">Invite</button>
+  <dialog :ref="invite.element" class="fui-dialog" data-fui-dialog>…</dialog>
+</template>
+```
+
+Composables return a template ref, the controller and mirrored state. See [Vue API](/docs/api/vue).
+
+## Svelte
+
+```svelte
+<script>
+  import { dialog, tabs } from "flexui-svelte";
+</script>
+
+<dialog class="fui-dialog" use:dialog={{ closeOnBackdrop: true }}>…</dialog>
+<div class="fui-tabs" data-fui-tabs use:tabs>…</div>
+```
+
+Actions import nothing from Svelte, so they work in Svelte 4 and 5. See [Svelte API](/docs/api/svelte).
+
+## Without a framework
+
+```ts
+import { init } from "flexui-runtime";
+const dispose = init();
+```
+
+Or load the zero-config entry, which initialises every `data-fui-*` feature and exposes
+`window.flexui.start()` and `stop()`:
+
+```html
+<script type="module" src="/node_modules/flexui-runtime/dist/auto.js"></script>
+```
+
+## Rendering the stylesheet
+
+No integration injects CSS. Link or import the generated file:
+
+```html
+<link rel="stylesheet" href="/dist/flexui.css" />
+```
+
+```ts
+import "./dist/flexui.css";
+```
+
+The Vite plugin writes the file at the configured `output` path; it does not add it to the module
+graph.
+
+## Tested surface
+
+The runtime has DOM tests for dialogs, dropdowns, tabs, toasts, theme persistence, focus trapping and
+overlay scroll locking. The Vite plugin has tests for argument construction, error formatting, binary
+resolution and hook wiring. The React, Vue and Svelte packages are typechecked against their
+framework's types and wrap the tested controllers.
+
+## Not provided
+
+- No Next.js, Webpack, Rollup or Astro integration.
+- No server-side rendering helpers; styles are static, so SSR only needs the stylesheet.
+- No framework component libraries; the React, Vue and Svelte packages expose behaviour hooks, not
+  UI components.

@@ -1,0 +1,153 @@
+---
+title: Error handling
+description: "Exit codes, compiler messages, configuration failures, and how to diagnose a class that does not apply."
+order: 12
+---
+
+FlexUI fails in three places: while loading configuration, while building, and at runtime in the
+browser. Each reports differently.
+
+## Exit codes
+
+| Code | Meaning | Typical cause |
+| --- | --- | --- |
+| `0` | Success | — |
+| `1` | Build or configuration failure | Scanner error, invalid config, unwritable output |
+| `2` | Usage error | Unknown command, unknown flag, `--help` |
+
+`watch` keeps running after a failed build and retries on the next change. Use `build` when a script
+needs a non-zero status.
+
+## Configuration errors
+
+```
+flexui: build failed: parse config flexui.config.json: json: unknown field "contnet"
+```
+
+Unknown fields are rejected so a typo cannot be ignored. Check the spelling against the
+[configuration reference](/docs/api/configuration).
+
+```
+flexui: parse config flexui.config.json: darkMode must be class, media or both, got "auto"
+```
+
+`darkMode` accepts `class`, `media` or `both`; `reducedMotion` accepts `safe` or `off`.
+
+```
+flexui: read config flexui.config.json: no such file or directory
+```
+
+The path passed to `--config` does not exist. Without `--config`, FlexUI looks for
+`flexui.config.json` then `flexui.json` in the project directory.
+
+## Directive errors
+
+```
+flexui: src/styles.css: unknown @flexui directive "theme" (expected base or utilities)
+```
+
+Only `base` and `utilities` are directives. Component and theme output is emitted automatically when
+used.
+
+## Scanner and output errors
+
+```
+flexui: scan content: ...
+```
+
+A glob is malformed or a directory cannot be read. Reproduce with `npx flexui build --verbose` to see
+the scanned file count.
+
+```
+flexui: write dist/flexui.css: permission denied
+```
+
+The output path is not writable. Check the path and the process user.
+
+## Missing binary
+
+```
+flexui: could not find the compiler binary for win32-x64.
+Looked in:
+  ...
+Install the platform package with: npm install flexui-cli-windows-x64
+or set FLEXUI_BINARY to a flexui binary.
+```
+
+Optional dependencies were skipped or the install is incomplete. Install the named package, or point
+`FLEXUI_BINARY` at a binary you built.
+
+An invalid override produces a different message:
+
+```
+flexui: FLEXUI_BINARY points at a missing file: ./bin/flexui
+```
+
+## Integrity failures
+
+```
+flexui: binary integrity check failed for <path>
+  expected sha256 <hash>
+  actual   sha256 <hash>
+```
+
+The binary does not match the published checksum. Reinstall the package. A locally built binary has no
+recorded checksum and reports `verified: false` instead of failing.
+
+## Custom component validation
+
+Invalid component definitions fail at config load and name the file:
+
+- a name with uppercase letters or consecutive dashes;
+- a state selector that does not start with `:`, `[`, `.`, `>`, `+`, `~` or whitespace;
+- a declaration value containing `{`, `}`, or `;`;
+- an `extends` target that is neither a custom nor a built-in component;
+- a cycle in the inheritance chain;
+- a definition with no content.
+
+## Vite plugin failures
+
+A compiler failure during `vite build` becomes a Vite error carrying the compiler's stderr. During
+`vite dev`, the watcher prints the diagnostic to the Vite logger and continues:
+
+```
+flexui: build failed: parse config flexui.config.json: ...
+```
+
+The dev server stays up so the config can be fixed without a restart.
+
+## A class has no effect
+
+This is not an error state, but it is the most common support question. Work through the list:
+
+1. Run `npx flexui inspect` and search for the class. If it is absent, the candidate never resolved.
+2. Check the class is written literally. `bg-${color}-500` is invisible to the scanner.
+3. Check the file is inside the `content` globs.
+4. Check the variant exists. `max-md:` works; an invented prefix does not.
+5. Check an unlayered author rule is not setting the same property.
+6. Check the output path the page links matches the compiler's `output`.
+
+`--verbose` adds scan and cache detail:
+
+```bash
+npx flexui build --verbose
+```
+
+```
+  · scanned 42 files
+  · cache hit 1b2c...
+```
+
+## Runtime behaviour
+
+The runtime does not throw when markup is incomplete. A trigger pointing at a missing id binds
+nothing; a tabs container without `role="tab"` children has no tabs. Check the markup contract in the
+[runtime API](/docs/api/runtime#markup-contracts).
+
+Native `<dialog>` is required for dialogs and drawers. Without it, the element stays in normal flow
+and no controller is bound.
+
+## Reporting a bug
+
+Include the compiler version (`npx flexui version`), the platform, the config file, the smallest
+source file that shows the problem, and the output of `npx flexui inspect` for the affected class.

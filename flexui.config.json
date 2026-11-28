@@ -1,0 +1,13 @@
+{
+  "content": [
+    "./app/**/*.{ts,tsx}",
+    "./components/**/*.{ts,tsx}",
+    "./content/**/*.{md,mdx}",
+    "./lib/**/*.ts"
+  ],
+  "input": "styles/main.css",
+  "output": "styles/flexui.css",
+  "minify": false,
+  "darkMode": "class",
+  "safelist": []
+}

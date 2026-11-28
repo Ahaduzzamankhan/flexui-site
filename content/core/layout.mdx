@@ -1,0 +1,127 @@
+---
+title: Layout
+description: "Containers, grids, flex rows, positioning, container queries, and the layout shells FlexUI ships."
+order: 7
+---
+
+Layout is expressed with utilities. There is no grid component and no layout configuration beyond the
+theme's breakpoints and container sizes.
+
+## Page container
+
+The recurring pattern is a centred column with horizontal padding:
+
+```html
+<div class="mx-auto max-w-5xl px-6">…</div>
+```
+
+`max-w-*` accepts the container sizes `xs` through `7xl`, `prose`, `screen-sm` through
+`screen-2xl`, and arbitrary lengths. `container` is also available: it sets a width of 100% and caps
+at each breakpoint.
+
+## Grid
+
+```html
+<div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+  <article class="lg:col-span-2">Wide</article>
+  <article>Normal</article>
+</div>
+```
+
+`grid-cols-<n>` emits `repeat(n, minmax(0, 1fr))`, which keeps long content from expanding a track.
+`grid-cols-[minmax(0,2fr)_1fr]` handles asymmetric columns, and `auto-rows-*`, `grid-flow-dense`,
+`row-span-*` and `col-start-*` cover the rest.
+
+## Flex
+
+```html
+<header class="flex items-center justify-between gap-4">
+  <a href="/">Brand</a>
+  <nav class="hidden items-center gap-6 sm:flex">…</nav>
+</header>
+```
+
+`gap-*` is preferred over margins between children. `space-x-*` and `space-y-*` exist for the case
+where a wrapper needs spacing between arbitrary siblings; they emit `& > * + *`.
+
+## Stacking and positioning
+
+```html
+<div class="relative">
+  <span class="absolute right-2 top-2 rounded-full bg-slate-900 px-2 py-0.5 text-xs text-white">
+    New
+  </span>
+</div>
+```
+
+`inset-*`, `top-*`, `right-*`, `bottom-*`, `left-*`, `start-*` and `end-*` accept the spacing scale and
+negatives. `z-*` includes `dialog` and `toast` beyond the numeric scale.
+
+Sticky headers need a scroll container and a background:
+
+```html
+<header class="sticky top-0 z-40 border-b border-slate-200 bg-white">…</header>
+```
+
+## Container queries
+
+A container query responds to the width of an ancestor, not the viewport. Mark the ancestor with
+`@container` and use `@sm:` style variants inside it:
+
+```html
+<div class="@container">
+  <div class="grid grid-cols-1 @sm:grid-cols-2 @[40rem]:grid-cols-3">…</div>
+</div>
+```
+
+Container size tokens run from `@xs` (20rem) to `@7xl` (80rem) and can be overridden through
+`theme.containerSizes`.
+
+## Sidebar layout
+
+A fixed sidebar with a fluid main column is a two-column grid:
+
+```html
+<div class="grid min-h-screen grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)]">
+  <aside class="border-r border-slate-200 p-6">Navigation</aside>
+  <main class="p-6">Content</main>
+</div>
+```
+
+`minmax(0,1fr)` prevents wide tables or code blocks from forcing the page wider than the viewport.
+
+## Marketing sections
+
+```html
+<section class="border-t border-slate-200 py-16">
+  <div class="mx-auto max-w-5xl px-6">
+    <h2 class="type-heading">Section title</h2>
+    <p class="mt-3 max-w-xl text-slate-600">Supporting text.</p>
+  </div>
+</section>
+```
+
+## Layout shells
+
+The component layer includes optional shells built from the same tokens:
+
+| Shell | Classes |
+| --- | --- |
+| Application | `fui-app`, `fui-app-header`, `fui-app-sidebar`, `fui-app-main` |
+| Dashboard | `fui-dashboard`, `fui-dashboard-grid`, `fui-dashboard-span-2` |
+| Documentation | `fui-docs`, `fui-docs-nav`, `fui-docs-article`, `fui-docs-toc` |
+| Settings | `fui-settings`, `fui-settings-nav`, `fui-settings-panel` |
+| Marketing | `fui-bento`, `fui-bento-wide`, `fui-bento-tall`, `fui-page` |
+
+They are CSS only. See [Components](/docs/core/components) for the full class list.
+
+## Layout debugging
+
+If a grid looks wrong, confirm the rule exists:
+
+```bash
+npx flexui inspect | grep grid-cols
+```
+
+A missing rule usually means the class is assembled at runtime, or the file is outside the content
+set. A rule that exists but loses usually means an unlayered author rule sets the same property.
