@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   },
   description: site.description,
   applicationName: site.name,
+  verification: {
+    google: "SiZX6ONhCbz9Vn0jxHrdgO9PWvdckFnnmtZgs8AGzm8",
+  },
 };
 
 export const viewport: Viewport = {
