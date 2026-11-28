@@ -32,10 +32,6 @@ jobs:
           cache: npm
 
       - run: npm ci
-
-      # npm can drop the executable bit on the packaged compiler binary.
-      - run: chmod +x node_modules/flexui-cli-*/flexui
-
       - run: npm run build
 
       - run: touch out/.nojekyll

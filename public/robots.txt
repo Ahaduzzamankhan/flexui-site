@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://ahaduzzamankhan.github.io/flexui-site/sitemap.xml

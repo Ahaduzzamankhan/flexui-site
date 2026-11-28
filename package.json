@@ -5,8 +5,8 @@
   "description": "Documentation website for FlexUI 2.0",
   "license": "MIT",
   "scripts": {
-    "css": "flexui build && node scripts/normalize-css.mjs",
-    "css:min": "flexui build --minify && node scripts/normalize-css.mjs",
+    "css": "node scripts/ensure-flexui-executable.mjs && flexui build && node scripts/normalize-css.mjs",
+    "css:min": "node scripts/ensure-flexui-executable.mjs && flexui build --minify && node scripts/normalize-css.mjs",
     "search": "node scripts/build-search-index.mjs",
     "predev": "npm run css && npm run search",
     "dev": "next dev --hostname 127.0.0.1",

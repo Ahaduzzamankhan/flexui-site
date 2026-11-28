@@ -40,7 +40,8 @@ The public site is published from
 
 `.github/workflows/deploy.yml` builds a static export and deploys it to GitHub Pages on every push
 to `main`. The export uses `NEXT_PUBLIC_BASE_PATH=/flexui-site`, so local development stays at the
-server root. `app/sitemap.ts` and `public/robots.txt` are generated from the same `site.url` value.
+server root. `app/sitemap.ts` and `app/robots.ts` are generated from the same `site.url` value,
+which follows `NEXT_PUBLIC_SITE_URL` (or Vercel's production domain) at build time.
 
 To reproduce the Pages build locally:
 
