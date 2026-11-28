@@ -1,4 +1,4 @@
-# FlexUI documentation site
+# FlexUI documentation site.
 
 The documentation website for [FlexUI](https://github.com/Ahaduzzamankhan/flexui) 2.0.1. It is a
 standalone Next.js project: it has its own `package.json`, lockfile and build, and it consumes the
